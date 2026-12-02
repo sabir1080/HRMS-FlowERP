@@ -56,6 +56,12 @@ DEBUG = env_bool("DEBUG", False)
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "*")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
 
+# Render.com (or similar cloud host) sets these automatically.
+RENDER_HOST = env("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_HOST:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
+    os.environ.setdefault("HTTPS", "true")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -109,7 +115,27 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 # ---------------------------------------------------------------- Database
 (BASE_DIR / "data").mkdir(exist_ok=True)
-if env("DB_ENGINE", "sqlite").lower() == "postgres":
+if env("DATABASE_URL"):
+    # postgres://user:password@host:port/name  (given by Render / Heroku style hosts)
+    from urllib.parse import parse_qsl, unquote, urlparse
+
+    _db = urlparse(env("DATABASE_URL"))
+    # ?sslmode=require&channel_binding=require (Neon) are passed to psycopg as-is
+    _db_options = dict(parse_qsl(_db.query))
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _db.path.lstrip("/"),
+            "USER": unquote(_db.username or ""),
+            "PASSWORD": unquote(_db.password or ""),
+            "HOST": _db.hostname,
+            "PORT": str(_db.port or 5432),
+            "CONN_MAX_AGE": 60,
+            "CONN_HEALTH_CHECKS": True,
+            "OPTIONS": _db_options,
+        }
+    }
+elif env("DB_ENGINE", "sqlite").lower() == "postgres":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
@@ -165,7 +191,7 @@ WHITENOISE_AUTOREFRESH = DEBUG
 # Media (employee photos, documents) is served only to logged-in users
 # through core.views.protected_media, never publicly.
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "data" / "media"
+MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "data" / "media")))
 
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024

@@ -79,6 +79,12 @@ Sab se aasaan aur mehfooz tareeqa **Cloudflare Tunnel** hai. Is mein router mein
 
 Internet band ho jaye to bhi office network par system chalta rehta hai.
 
+## Render par (cloud) chalana
+`render.yaml` mojood hai. Web service free plan par chalti hai aur database Neon par hai.
+- Render service ke **Environment** mein `DATABASE_URL` = Neon ka connection string (`postgresql://...?sslmode=require`).
+- `ADMIN_USERNAME` / `ADMIN_PASSWORD`: pehla Super Admin khud ban jata hai, agar pehle se koi na ho.
+- Free plan: 15 minute koi na aaye to service so jati hai (pehli dafa khulne mein ~1 minute). Photos aur certificates har deploy par mit jate hain, kyunke free plan mein disk nahi hoti.
+
 ## Backup
 - Fauran backup: `backup_now.bat` (file `backups\` folder mein banegi)
 - Roz ka automatic backup: Windows **Task Scheduler** mein roz raat ke liye yeh command lagayein:
