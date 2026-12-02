@@ -2,6 +2,11 @@ from django.contrib import messages
 from django.contrib.auth import views as auth_views
 from django.shortcuts import get_object_or_404, redirect, render
 
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
+
+from core.forms import StyledFormMixin
 from core.permissions import action_required
 
 from .forms import LoginForm, UserForm
@@ -41,3 +46,22 @@ def user_form(request, pk=None):
         "form": form, "object": instance,
         "page_title": "Edit User" if instance else "New User",
     })
+
+
+class _PasswordForm(StyledFormMixin, PasswordChangeForm):
+    pass
+
+
+@login_required
+def password_change(request):
+    form = _PasswordForm(request.user, request.POST or None)
+    form.fields["old_password"].label = "Mojooda password"
+    form.fields["new_password1"].label = "Naya password"
+    form.fields["new_password2"].label = "Naya password dobara"
+    form.fields["new_password1"].help_text = ""
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        update_session_auth_hash(request, user)
+        messages.success(request, "Aap ka password badal gaya.")
+        return redirect("dashboard")
+    return render(request, "accounts/password_change.html", {"form": form, "page_title": "Password badlein"})

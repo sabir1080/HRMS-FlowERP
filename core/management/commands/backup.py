@@ -48,8 +48,16 @@ class Command(BaseCommand):
                 call_command("dumpdata", "--natural-foreign", "--exclude=contenttypes", "--exclude=auth.permission",
                              "--exclude=sessions", "--indent=1", stdout=fh)
             zf.write(dump, "data.json")
+            from django.core.files.storage import FileSystemStorage, default_storage
+
+            if not isinstance(default_storage, FileSystemStorage):
+                # Files kept in the database (MEDIA_STORAGE=db) are also written out as normal files.
+                from core.models import StoredFile
+
+                for sf in StoredFile.objects.iterator():
+                    zf.writestr(f"media/{sf.name}", bytes(sf.content))
             media = Path(settings.MEDIA_ROOT)
-            if media.exists():
+            if isinstance(default_storage, FileSystemStorage) and media.exists():
                 for f in media.rglob("*"):
                     if f.is_file():
                         zf.write(f, Path("media") / f.relative_to(media))

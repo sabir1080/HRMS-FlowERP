@@ -8,12 +8,35 @@ from .models import User
 
 
 class LoginForm(StyledFormMixin, AuthenticationForm):
-    pass
+    error_messages = {
+        "invalid_login": "Username ya password ghalat hai.",
+        "inactive": "Yeh account band hai.",
+    }
+
+    def clean(self):
+        from core.audit import client_ip
+
+        from .security import ADMIN_IP_MESSAGE, clear_failures, ip_allowed_for, lock_message, record_failure
+
+        username = (self.cleaned_data.get("username") or "").strip()
+        ip = client_ip(self.request) if self.request else None
+        msg = lock_message(username, ip)
+        if msg:
+            raise forms.ValidationError(msg, code="locked")
+        try:
+            cleaned = super().clean()
+        except forms.ValidationError:
+            record_failure(username, ip)
+            raise
+        if not ip_allowed_for(self.get_user(), ip):
+            raise forms.ValidationError(ADMIN_IP_MESSAGE, code="ip_not_allowed")
+        clear_failures(username)
+        return cleaned
 
 
 class UserForm(StyledFormMixin, forms.ModelForm):
     password1 = forms.CharField(label="Password", widget=forms.PasswordInput, required=False,
-                                help_text="Kam az kam 8 huroof. Edit karte waqt khali chhor dein to purana password rahega.")
+                                help_text="Kam az kam 10 huroof, harf aur number dono. Edit karte waqt khali chhor dein to purana password rahega.")
     password2 = forms.CharField(label="Confirm password", widget=forms.PasswordInput, required=False)
 
     class Meta:

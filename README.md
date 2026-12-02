@@ -83,9 +83,22 @@ Internet band ho jaye to bhi office network par system chalta rehta hai.
 `render.yaml` mojood hai. Web service free plan par chalti hai aur database Neon par hai.
 - Render service ke **Environment** mein `DATABASE_URL` = Neon ka connection string (`postgresql://...?sslmode=require`).
 - `ADMIN_USERNAME` / `ADMIN_PASSWORD`: pehla Super Admin khud ban jata hai, agar pehle se koi na ho.
-- Free plan: 15 minute koi na aaye to service so jati hai (pehli dafa khulne mein ~1 minute). Photos aur certificates har deploy par mit jate hain, kyunke free plan mein disk nahi hoti.
+- `MEDIA_STORAGE=db`: photos aur certificates database (Neon) mein save hote hain, kyunke free plan mein disk nahi hoti. Bari photos khud 1200 px tak chhoti ho jati hain.
+- Free plan: 15 minute koi na aaye to service so jati hai (pehli dafa khulne mein ~1 minute).
+
+## Security
+- **Login lock:** 5 dafa ghalat password par woh username 15 minute ke liye band (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES`). Ek IP se 50 ghalat koshishon par bhi rok.
+- **Password:** kam az kam 10 huroof, harf aur number dono. Har user upar user menu → **Password badlein** se apna password badal sakta hai.
+- **Admin sirf daftar se (optional):** `ADMIN_ALLOWED_IPS=203.0.113.7, 10.0.0.0/8`. Phir Super Admin / Admin sirf in IPs se login kar sakenge; Clerk aur officials har jagah se. Lagane se pehle **Audit Log** mein apne login ki IP dekh lein, warna aap khud bahar reh jayenge.
+- Render par asal IP `X-Forwarded-For` ke aakhri hisse se li jati hai (`PROXY_COUNT=1`).
 
 ## Backup
+- **Download:** Super Admin → Administration → **Backup**. Ek zip mein tamam data (`data.json`) aur photos/certificates (`media/`).
+- **Roz ka automatic (cloud):** `.github/workflows/backup.yml` har raat 2:17 baje Neon ka backup bana kar AES-256 se encrypt karta hai aur GitHub Actions artifact mein 30 din rakhta hai. Repo mein do secrets chahiye: `DATABASE_URL` aur `BACKUP_PASSWORD` (Settings → Secrets and variables → Actions). Repo public hai, is liye backup hamesha encrypted hota hai; `BACKUP_PASSWORD` mehfooz jagah likh lein, is ke baghair backup nahi khulega.
+- **Encrypted backup kholna:** `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in police15-hrms-XXXX.zip.enc -out backup.zip`
+- **Backup wapas lagana (khali database par):** `python manage.py migrate` phir `python manage.py loaddata data.json`. Office (SQLite) wale backup mein `db.sqlite3` bhi hota hai jo seedha `data\` folder mein rakha ja sakta hai.
+
+### Office server (Windows)
 - Fauran backup: `backup_now.bat` (file `backups\` folder mein banegi)
 - Roz ka automatic backup: Windows **Task Scheduler** mein roz raat ke liye yeh command lagayein:
   `G:\Sbr\App\HRMS-FlowERP\.venv\Scripts\python.exe G:\Sbr\App\HRMS-FlowERP\manage.py backup`

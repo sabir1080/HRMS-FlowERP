@@ -45,6 +45,8 @@ class CoreConfig(AppConfig):
                      section="Administration", action="settings", match="/settings/masters")
         register_nav("core", "Organisation", "site_settings", icon="settings", order=930,
                      section="Administration", action="settings", match="/settings/organisation")
+        register_nav("core", "Backup", "backup_download", icon="download", order=945,
+                     section="Administration", action="settings", match="/settings/backup")
         register_nav("audit_log", "Audit Log", "audit_log", icon="history", order=940,
                      section="Administration", action="audit", match="/settings/audit")
 

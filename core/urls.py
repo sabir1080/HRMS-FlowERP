@@ -10,4 +10,5 @@ urlpatterns = [
     path("settings/masters/<slug:kind>/", views.master_list, name="master_list_kind"),
     path("settings/organisation/", views.site_settings, name="site_settings"),
     path("settings/audit/", views.audit_log, name="audit_log"),
+    path("settings/backup/", views.backup_download, name="backup_download"),
 ]

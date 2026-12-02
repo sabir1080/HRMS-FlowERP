@@ -91,6 +91,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.CurrentUserMiddleware",
+    "accounts.security.AdminIPMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -164,9 +165,22 @@ AUTH_USER_MODEL = "accounts.User"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 8}},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {"NAME": "accounts.security.LetterAndDigitValidator"},
 ]
+
+# ---------------------------------------------------------------- Login protection
+# A username is locked for LOGIN_LOCK_MINUTES after LOGIN_MAX_ATTEMPTS wrong passwords.
+LOGIN_MAX_ATTEMPTS = int(env("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_LOCK_MINUTES = int(env("LOGIN_LOCK_MINUTES", "15"))
+# Many offices share one internet IP, so the per-IP limit is kept high.
+LOGIN_MAX_ATTEMPTS_PER_IP = int(env("LOGIN_MAX_ATTEMPTS_PER_IP", "50"))
+# Number of proxies in front of the app (Render = 1). Used to read the real visitor IP.
+PROXY_COUNT = int(env("PROXY_COUNT", "1" if env("RENDER_EXTERNAL_HOSTNAME") else "0"))
+# Optional: Super Admin / Admin may log in only from these IPs or networks, e.g. "203.0.113.7, 10.0.0.0/8".
+ADMIN_ALLOWED_IPS = env_list("ADMIN_ALLOWED_IPS", "")
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
@@ -193,6 +207,13 @@ WHITENOISE_AUTOREFRESH = DEBUG
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "data" / "media")))
 
+# MEDIA_STORAGE=db keeps uploads inside the database (cloud hosts without a permanent disk).
+STORAGES = {
+    "default": {"BACKEND": "core.storage.DatabaseStorage" if env("MEDIA_STORAGE", "").lower() == "db"
+                else "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
@@ -208,6 +229,9 @@ if env_bool("HTTPS", False):
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30   # browsers use only HTTPS for 30 days
+SESSION_COOKIE_HTTPONLY = True
+SECURE_REFERRER_POLICY = "same-origin"
 
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
