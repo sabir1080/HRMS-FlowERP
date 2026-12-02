@@ -59,6 +59,7 @@ def password_change(request):
     form.fields["new_password1"].label = "Naya password"
     form.fields["new_password2"].label = "Naya password dobara"
     form.fields["new_password1"].help_text = ""
+    form.fields["new_password2"].help_text = ""
     if request.method == "POST" and form.is_valid():
         user = form.save()
         update_session_auth_hash(request, user)

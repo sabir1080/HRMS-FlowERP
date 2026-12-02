@@ -88,8 +88,7 @@ Internet band ho jaye to bhi office network par system chalta rehta hai.
 
 ## Security
 - **Login lock:** 5 dafa ghalat password par woh username 15 minute ke liye band (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES`). Ek IP se 50 ghalat koshishon par bhi rok.
-- **Password:** kam az kam 10 huroof, harf aur number dono. Har user upar user menu → **Password badlein** se apna password badal sakta hai.
-- **Admin sirf daftar se (optional):** `ADMIN_ALLOWED_IPS=203.0.113.7, 10.0.0.0/8`. Phir Super Admin / Admin sirf in IPs se login kar sakenge; Clerk aur officials har jagah se. Lagane se pehle **Audit Log** mein apne login ki IP dekh lein, warna aap khud bahar reh jayenge.
+- **Password:** kam az kam 8 huroof. Har user upar user menu → **Password badlein** se apna password badal sakta hai. Har password field mein aankh (👁) ka button hai jis se likha hua password nazar aa jata hai.
 - Render par asal IP `X-Forwarded-For` ke aakhri hisse se li jati hai (`PROXY_COUNT=1`).
 
 ## Backup

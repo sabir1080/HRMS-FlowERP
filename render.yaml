@@ -26,5 +26,3 @@ services:
         value: "false"
       - key: MEDIA_STORAGE
         value: db
-      - key: ADMIN_ALLOWED_IPS   # optional: office IPs for Admin / Super Admin login
-        sync: false
