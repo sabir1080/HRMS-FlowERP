@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'user_list' %}">Users</a> /</div>{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:820px" autocomplete="off">{% csrf_token %}
+  {% include "partials/non_field_errors.html" %}
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-user"/></svg>Account</div>
+    <div class="form-grid cols-2">
+      {% include "partials/field.html" with field=form.username %}
+      {% include "partials/field.html" with field=form.full_name %}
+      {% include "partials/field.html" with field=form.designation %}
+      {% include "partials/field.html" with field=form.mobile %}
+      {% include "partials/field.html" with field=form.role %}
+      {% include "partials/field.html" with field=form.employee %}
+      {% include "partials/field.html" with field=form.is_active %}
+    </div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-lock"/></svg>Password</div>
+    <div class="form-grid cols-2">
+      {% include "partials/field.html" with field=form.password1 %}
+      {% include "partials/field.html" with field=form.password2 %}
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'user_list' %}">Cancel</a>
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+  </div>
+</form>
+{% endblock %}

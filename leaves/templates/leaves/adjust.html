@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'leave_home' %}">Leave</a> /</div>{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:760px">{% csrf_token %}
+  <div class="card-head"><div><h2>Balance adjustment</h2><small class="muted">Kisi ghalti ki durusti, ya order ke zariye extra credit/katauti. Har adjustment audit log mein darj hota hai.</small></div></div>
+  {% if form.non_field_errors %}<div style="padding:16px 24px 0">{% include "partials/non_field_errors.html" %}</div>{% endif %}
+  <div class="form-section"><div class="form-grid cols-2">
+    {% include "partials/field.html" with field=form.employee wide=1 %}
+    {% include "partials/field.html" with field=form.leave_type %}
+    {% include "partials/field.html" with field=form.days %}
+    {% include "partials/field.html" with field=form.date %}
+    {% include "partials/field.html" with field=form.remarks %}
+  </div></div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'leave_home' %}">Cancel</a>
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+  </div>
+</form>
+{% endblock %}

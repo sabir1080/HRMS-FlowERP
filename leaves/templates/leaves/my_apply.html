@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'my_portal' %}">My Portal</a> /</div>{% endblock %}
+{% block content %}
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 320px;align-items:start">
+<form method="post" enctype="multipart/form-data" class="card" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<div style="padding:16px 24px 0">{% include "partials/non_field_errors.html" %}</div>{% endif %}
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-calendar"/></svg>Chhutti ki darkhwast</div>
+    <div class="form-grid cols-2">
+      {% include "partials/field.html" with field=form.leave_type %}
+      {% include "partials/field.html" with field=form.half_day %}
+      {% include "partials/field.html" with field=form.start_date %}
+      {% include "partials/field.html" with field=form.end_date %}
+      {% include "partials/field.html" with field=form.reason wide=1 %}
+      {% include "partials/field.html" with field=form.address_during_leave wide=1 %}
+      {% if "leave_certificate" in features %}{% include "partials/field.html" with field=form.certificate wide=1 %}{% endif %}
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'my_portal' %}#leave">Cancel</a>
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-arrow-out"/></svg> Darkhwast bhejein</button>
+  </div>
+</form>
+<aside class="card">
+  <div class="card-head"><h2><svg class="ic"><use href="#i-grid"/></svg> Mera balance</h2></div>
+  <div class="card-body bars">
+    {% for r in balances %}
+    <div class="bar-row" style="grid-template-columns:1fr auto"><span class="bar-label"><span class="chip"><span class="swatch" style="background:{{ r.t.color }}"></span>{{ r.t.code }}</span> {{ r.t.name }}</span><span class="bar-value">{{ r.b|floatformat:"-1" }} <small>din</small></span></div>
+    {% endfor %}
+  </div>
+  <div class="card-body" style="border-top:1px solid var(--border)">
+    <small class="muted"><strong>Qawaid</strong></small>
+    <ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--text-2)">
+      {% for t in types %}<li><strong>{{ t.code }}</strong>: {{ t.rule_summary }}</li>{% endfor %}
+    </ul>
+  </div>
+</aside>
+</div>
+{% endblock %}

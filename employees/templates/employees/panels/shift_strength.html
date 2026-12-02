@@ -1,0 +1,22 @@
+<div class="card" style="height:100%">
+  <div class="card-head">
+    <h2><svg class="ic"><use href="#i-clock"/></svg> Shift-wise strength</h2>
+    <a class="btn btn-ghost btn-sm" href="{% url 'report_view' 'shift_list' %}">Nominal roll</a>
+  </div>
+  <div class="card-body">
+    <div class="shift-tiles">
+      {% for r in ctx.rows %}
+      <a class="shift-tile" href="{% url 'employee_list' %}?posting=posted{% if r.id %}&shift={{ r.id }}{% endif %}"title="{{ r.name }}: {{ r.posted }} ({{ r.share }}%)" style="color:inherit;text-decoration:none">
+        <div class="name"><span class="swatch" style="background:{{ r.color }}"></span>{{ r.name }}</div>
+        <div class="num">{{ r.posted }}</div>
+        <div class="sub">{% if r.start_time %}{{ r.start_time|time:"H:i" }}–{{ r.end_time|time:"H:i" }} · {% endif %}{{ r.share }}%</div>
+      </a>
+      {% endfor %}
+    </div>
+    {% if ctx.total %}
+    <div class="share-bar" aria-hidden="true">
+      {% for r in ctx.rows %}{% if r.posted %}<span style="width:{{ r.share }}%;background:{{ r.color }}" title="{{ r.name }} {{ r.share }}%"></span>{% endif %}{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="print-header"><div><h1>{{ site.org_name }}: Duty Roster {{ start|date:"F Y" }}</h1></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
+<div class="page-head no-print">
+  <form method="get" class="actions">
+    <a class="btn btn-ghost btn-icon" href="?month={{ prev_m|date:'Y-m' }}{% if shift_f %}&shift={{ shift_f }}{% endif %}" title="Pichla mahina">‹</a>
+    <input class="input" type="month" name="month" value="{{ start|date:'Y-m' }}" data-autosubmit style="width:auto">
+    <a class="btn btn-ghost btn-icon" href="?month={{ next_m|date:'Y-m' }}{% if shift_f %}&shift={{ shift_f }}{% endif %}" title="Agla mahina">›</a>
+    <select class="input select" name="shift" data-autosubmit style="width:auto"><option value="">Tamam shifts</option>{% for s in shifts %}<option value="{{ s.pk }}" {% if shift_f == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
+    <select class="input select" name="rank" data-autosubmit style="width:auto"><option value="">Tamam ranks</option>{% for r in ranks %}<option value="{{ r.pk }}" {% if rank_f == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>
+  </form>
+  <div class="actions">
+    {% if perm.edit %}
+    <form method="post" action="{% url 'roster_generate' %}" class="actions">{% csrf_token %}
+      <input type="hidden" name="month" value="{{ start|date:'Y-m' }}">
+      <label class="muted" style="font-size:12.5px"><input type="checkbox" name="overwrite" value="1"> Haath ki tabdeeliyan bhi badlein</label>
+      <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-repeat"/></svg> Roster generate</button>
+    </form>
+    <a class="btn btn-ghost" href="{% url 'roster_assign' %}"><svg class="ic"><use href="#i-users"/></svg> Rotation</a>
+    {% endif %}
+    <button class="btn btn-ghost" type="button" data-print><svg class="ic"><use href="#i-print"/></svg> Print</button>
+  </div>
+</div>
+
+{% if unplanned %}<div class="alert alert-warning no-print"><svg class="ic"><use href="#i-info"/></svg><div>{{ unplanned }} khanon ka roster abhi bana nahi. Wahan employee ki mojooda shift dikh rahi hai (halki). <strong>Roster generate</strong> dabayein.</div></div>{% endif %}
+
+<div class="legend no-print" style="margin:0 0 12px">
+  {% for s in shifts %}<span><i style="background:{{ s.color }}"></i>{{ s.code|default:s.name|slice:":1" }} = {{ s.name }}</span>{% endfor %}
+  <span><i style="background:#cbd5e1"></i>O = Rest/Off</span><span><i style="background:repeating-linear-gradient(45deg,#dbeafe,#dbeafe 2px,#fff 2px,#fff 4px)"></i>Chhutti</span>
+  {% if perm.edit %}<span>· Kisi khane par click karke badlein</span>{% endif %}
+</div>
+
+<div class="card">
+  <div class="roster-wrap">
+    <table class="roster" data-roster data-month="{{ start|date:'Y-m' }}">
+      <thead>
+        <tr><th class="sticky-col">Employee</th>{% for d in days %}<th class="{% if d.weekday == 6 %}wk{% endif %}"><small>{{ d|date:"D"|slice:":2" }}</small>{{ d.day }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <th class="sticky-col"><a class="row-link" href="{% url 'employee_detail' r.emp.pk %}">{{ r.emp.name }}</a><small>{{ r.emp.rank.short_name|default:r.emp.rank.name }}{% if r.rotation %} · {{ r.rotation.pattern.name }}{% endif %}</small></th>
+          {% for c in r.cells %}
+            {% if c.na %}<td class="na"></td>
+            {% else %}<td class="cell{% if c.leave %} lv{% endif %}{% if not c.planned %} unplanned{% endif %}{% if c.manual %} manual{% endif %}{% if c.today %} today{% endif %}{% if c.weekend %} wk{% endif %}"
+                {% if perm.edit %}data-emp="{{ r.emp.pk }}" data-date="{{ c.d|date:'Y-m-d' }}"{% endif %}
+                title="{{ r.emp.name }} · {{ c.d|date:'d M' }}{% if c.leave %} · {{ c.leave }} chhutti{% endif %}">
+              <span class="code" style="{% if c.color %}background:{{ c.color }};{% elif c.code == 'O' %}background:#cbd5e1;color:#334155;{% endif %}">{% if c.leave %}{{ c.leave }}{% else %}{{ c.code }}{% endif %}</span></td>{% endif %}
+          {% endfor %}
+        </tr>
+      {% empty %}
+        <tr><td colspan="{{ days|length|add:1 }}"><div class="empty"><p>Koi employee nahi.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        {% for s in strength %}
+        <tr><th class="sticky-col"><span class="chip"><span class="swatch" style="background:{{ s.shift.color }}"></span>{{ s.shift.name }}</span>{% if s.shift.min_strength %}<small>min {{ s.shift.min_strength }}{% if s.short_days %} · <span style="color:var(--critical)">{{ s.short_days }} din kam</span>{% endif %}</small>{% endif %}</th>
+          {% for v in s.vals %}<td class="sum{% if v.short %} short{% endif %}">{{ v.n }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+{% if perm.edit %}
+<div class="cell-pop" data-pop hidden>
+  {% for s in shifts %}<button type="button" data-code="{{ s.code|default:s.name|slice:':1' }}" style="background:{{ s.color }}">{{ s.code|default:s.name|slice:":1" }}<small>{{ s.name }}</small></button>{% endfor %}
+  <button type="button" data-code="O" style="background:#cbd5e1;color:#334155">O<small>Rest</small></button>
+  <button type="button" data-code="" class="reset">↺<small>Auto</small></button>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if perm.edit %}
+<script>
+(function () {
+  const pop = document.querySelector("[data-pop]");
+  const csrf = document.cookie.split("; ").find(c => c.startsWith("csrftoken="));
+  let current = null;
+  document.querySelectorAll("td.cell[data-emp]").forEach(td => td.addEventListener("click", e => {
+    current = td;
+    const r = td.getBoundingClientRect();
+    pop.hidden = false;
+    pop.style.top = (window.scrollY + r.bottom + 4) + "px";
+    pop.style.left = Math.min(window.scrollX + r.left - 20, window.scrollX + window.innerWidth - pop.offsetWidth - 16) + "px";
+    e.stopPropagation();
+  }));
+  document.addEventListener("click", e => { if (!pop.contains(e.target)) pop.hidden = true; });
+  pop.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    if (!current) return;
+    const td = current;
+    fetch("{% url 'roster_cell' %}", {
+      method: "POST",
+      headers: {"Content-Type": "application/json", "X-CSRFToken": csrf ? csrf.split("=")[1] : ""},
+      body: JSON.stringify({employee: td.dataset.emp, date: td.dataset.date, code: b.dataset.code})
+    }).then(r => r.json()).then(d => {
+      pop.hidden = true;
+      if (!d.ok) { alert(d.error || "Save nahi hua"); return; }
+      if (d.code === "") { location.reload(); return; }
+      const span = td.querySelector(".code");
+      if (!td.classList.contains("lv")) span.textContent = d.code;
+      span.style.background = d.code === "O" ? "#cbd5e1" : d.color;
+      span.style.color = d.code === "O" ? "#334155" : "";
+      td.classList.remove("unplanned"); td.classList.add("manual");
+    });
+  }));
+})();
+</script>
+{% endif %}
+{% endblock %}

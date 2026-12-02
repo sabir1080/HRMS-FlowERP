@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'roster_month' %}">Duty Roster</a> /</div>{% endblock %}
+{% block content %}
+{% if not patterns %}
+<div class="alert alert-warning"><svg class="ic"><use href="#i-info"/></svg><div>Pehle {% if perm.settings %}<a href="{% url 'roster_patterns' %}">rotation pattern</a>{% else %}rotation pattern (Super Admin){% endif %} banayein.</div></div>
+{% endif %}
+<form method="post" class="card">{% csrf_token %}
+  <div class="card-head">
+    <div><h2>Kis employee ki kaunsi rotation</h2><small class="muted">Khali = koi rotation nahi (roz apni mojooda shift). "Cycle shuru" wali tareekh ko employee pattern ke pehle din par hoga.</small></div>
+    <div class="actions">
+      <select class="input select" data-bulk-pattern style="width:auto"><option value="">Chune hue ko pattern…</option>{% for p in patterns %}<option value="{{ p.pk }}">{{ p.name }}</option>{% endfor %}</select>
+      <input class="input" type="date" data-bulk-anchor value="{{ today|date:'Y-m-01' }}" style="width:auto">
+      <button class="btn btn-ghost btn-sm" type="button" data-bulk-apply>Lagayein</button>
+    </div>
+  </div>
+  <div class="table-wrap"><table class="table table-compact">
+    <thead><tr><th><input type="checkbox" data-check-all></th><th>Employee</th><th>Rank</th><th>Mojooda shift</th><th>Rotation pattern</th><th>Cycle shuru</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><input type="checkbox" data-pick></td>
+        <td><strong>{{ r.emp.name }}</strong>{% if r.emp.belt_no %} <small class="muted">{{ r.emp.belt_no }}</small>{% endif %}</td>
+        <td>{{ r.emp.rank.short_name|default:r.emp.rank.name }}</td>
+        <td>{% if r.emp.shift %}<span class="chip"><span class="swatch" style="background:{{ r.emp.shift.color }}"></span>{{ r.emp.shift.name }}</span>{% else %}—{% endif %}</td>
+        <td><select class="input select" name="p_{{ r.emp.pk }}" data-p><option value="">— Koi nahi —</option>{% for p in patterns %}<option value="{{ p.pk }}" {% if r.rot and r.rot.pattern_id == p.pk %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></td>
+        <td><input class="input" type="date" name="a_{{ r.emp.pk }}" value="{{ r.rot.anchor_date|date:'Y-m-d' }}" data-a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const all = document.querySelector("[data-check-all]");
+  const picks = () => Array.from(document.querySelectorAll("[data-pick]"));
+  all.addEventListener("change", () => picks().forEach(c => c.checked = all.checked));
+  document.querySelector("[data-bulk-apply]").addEventListener("click", () => {
+    const p = document.querySelector("[data-bulk-pattern]").value, a = document.querySelector("[data-bulk-anchor]").value;
+    picks().filter(c => c.checked).forEach(c => {
+      const tr = c.closest("tr"); tr.querySelector("[data-p]").value = p; if (a) tr.querySelector("[data-a]").value = a;
+    });
+  });
+})();
+</script>
+{% endblock %}

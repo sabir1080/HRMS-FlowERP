@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Login{% endblock %}
+{% block body %}
+<div class="login-page">
+  <section class="login-art">
+    <div style="display:flex;align-items:center;gap:14px">
+      {% if site.logo %}<img src="{{ site.logo.url }}" alt="" width="52" height="52">{% else %}<img src="{% static 'img/logo.svg' %}" alt="" width="52" height="52">{% endif %}
+      <div><strong style="font-size:18px">{{ site.org_name }}</strong><div style="color:#8fa3c4;font-size:13px">{{ site.district }}</div></div>
+    </div>
+    <div>
+      <h1>HR &amp; Leave<br>Management System</h1>
+      <p>Employees ka record, Police-15 par posting aur transfer ki history, aur har tarah ki reports. Sab kuch ek jagah, mehfooz aur internet ke baghair bhi.</p>
+      <div class="login-points">
+        <div><svg class="ic"><use href="#i-users"/></svg> Mukammal employee profile, mobile numbers ke saath</div>
+        <div><svg class="ic"><use href="#i-repeat"/></svg> Kai dafa ki posting aur transfer ka record</div>
+        <div><svg class="ic"><use href="#i-chart"/></svg> 15+ reports, Excel aur PDF mein</div>
+        <div><svg class="ic"><use href="#i-shield"/></svg> Role-based access aur mukammal audit log</div>
+      </div>
+    </div>
+    <small style="color:#6b7fa3">{{ site.org_subtitle }}</small>
+  </section>
+  <section class="login-form-wrap">
+    <form method="post" class="login-card" novalidate>
+      {% csrf_token %}
+      <h2>Khush aamdeed</h2>
+      <p class="muted" style="margin-bottom:24px">Apne account se login karein.</p>
+      {% if form.errors %}
+        <div class="alert alert-error"><svg class="ic"><use href="#i-alert"/></svg><div>Username ya password ghalat hai.</div></div>
+      {% endif %}
+      <div class="field">
+        <label for="id_username">Username</label>
+        <input class="input" type="text" name="username" id="id_username" autofocus autocomplete="username" required value="{{ form.username.value|default:'' }}">
+      </div>
+      <div class="field">
+        <label for="id_password">Password</label>
+        <input class="input" type="password" name="password" id="id_password" autocomplete="current-password" required>
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-lock"/></svg> Login</button>
+      <p class="muted center mt" style="font-size:12px">Password bhool gaye? Super Admin se rabta karein.</p>
+    </form>
+  </section>
+</div>
+{% endblock %}

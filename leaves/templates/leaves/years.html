@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="alert alert-info"><svg class="ic"><use href="#i-info"/></svg>
+  <div>Leave year <strong>1 January se 31 December</strong> tak hai. Saal khatam hone ke baad <strong>Year-end closing</strong> karein:
+  jis leave ki carry forward band hai (CL) us ka bacha hua balance lapse hoga, baqi (EL, Medical) agle saal jayengi, aur naye saal ke credits khud lag jayenge.
+  Credits (saalana/mahana) har roz khud update hote hain. Zarurat ho to "Credits update" daba dein.</div>
+</div>
+<div class="card">
+  <div class="card-head"><h2>Leave years</h2>
+    <form method="post" class="actions">{% csrf_token %}
+      <input type="hidden" name="action" value="open">
+      <input class="input" type="number" name="year" value="{{ next_year }}" style="width:110px">
+      <button class="btn btn-ghost" type="submit"><svg class="ic"><use href="#i-plus"/></svg> Saal open karein</button>
+    </form>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Saal</th><th>Muddat</th><th>Status</th><th class="num">Credit</th><th class="num">Li gayi</th><th class="num">Lapse</th><th class="num">Chhuttiyan</th><th></th></tr></thead>
+    <tbody>{% for r in years %}
+      <tr>
+        <td><strong>{{ r.y.year }}</strong></td>
+        <td>{{ r.y.start_date|date:"d-m-Y" }} – {{ r.y.end_date|date:"d-m-Y" }}</td>
+        <td>{% if r.y.is_open %}<span class="badge badge-good">Open</span>{% else %}<span class="badge">Closed {{ r.y.closed_at|date:"d-m-Y" }}</span>{% endif %}</td>
+        <td class="num">{{ r.credited|floatformat:"-1" }}</td>
+        <td class="num">{{ r.availed|floatformat:"-1" }}</td>
+        <td class="num">{{ r.lapsed|floatformat:"-1" }}</td>
+        <td class="num">{{ r.leaves }}</td>
+        <td class="right nowrap">
+          {% if r.y.is_open %}
+          <form method="post" style="display:inline">{% csrf_token %}<input type="hidden" name="action" value="credits"><input type="hidden" name="pk" value="{{ r.y.pk }}">
+            <button class="btn btn-ghost btn-sm" type="submit"><svg class="ic ic-sm"><use href="#i-repeat"/></svg> Credits update</button></form>
+          <a class="btn btn-warn btn-sm" href="{% url 'leave_year_close' r.y.pk %}"><svg class="ic ic-sm"><use href="#i-lock"/></svg> Year-end closing</a>
+          {% else %}
+          <a class="btn btn-ghost btn-sm" href="{% url 'report_view' 'leave_closing' %}?leave_year={{ r.y.pk }}">Closing report</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}<tr><td colspan="8"><div class="empty"><p>Koi saal nahi. Leave page kholne par mojooda saal khud ban jata hai.</p></div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

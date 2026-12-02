@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'employee_list' %}">Employees</a>{% if emp %} / <a href="{% url 'employee_detail' emp.pk %}">{{ emp.name }}</a>{% endif %} /</div>{% endblock %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card" novalidate>{% csrf_token %}
+  {% include "partials/non_field_errors.html" %}
+  {% if form.errors or posting_form.errors %}
+    <div class="alert alert-error" style="margin:20px 24px 0"><svg class="ic"><use href="#i-alert"/></svg><div>Form mein kuch ghaltiyan hain, neeche laal nishan wale khane dekhein.</div></div>
+  {% endif %}
+
+  {% for title, icon, fields in form.sections %}
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-{{ icon }}"/></svg>{{ title }}</div>
+    <div class="form-grid">
+      {% for field in fields %}
+        {% if field.name == "photo" %}
+          {% if "employee_photo" in features %}
+          <div class="field{% if field.errors %} has-error{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            <div style="display:flex;gap:12px;align-items:center">
+              <img data-photo-preview src="{% if emp.photo %}{{ emp.photo.url }}{% endif %}" alt="" class="person-photo{% if not emp.photo %} hidden{% endif %}" style="width:52px;height:52px;border-radius:12px">
+              <input type="file" name="{{ field.html_name }}" id="{{ field.id_for_label }}" accept="image/*" class="input file">
+            </div>
+            {% if emp.photo %}<label class="muted" style="font-weight:400"><input type="checkbox" name="{{ field.html_name }}-clear"> Photo hatayein</label>{% endif %}
+            {% for e in field.errors %}<small class="error">{{ e }}</small>{% endfor %}
+          </div>
+          {% endif %}
+        {% elif field.name in "present_address,permanent_address,remarks" %}
+          {% include "partials/field.html" with wide=1 %}
+        {% else %}
+          {% include "partials/field.html" %}
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+
+  {% if posting_form %}
+  <div class="form-section" style="background:linear-gradient(180deg,#f6fef9,#fff)">
+    <div class="form-section-title"><svg class="ic"><use href="#i-arrow-in"/></svg>Police-15 par posting (aamad)</div>
+    {% include "partials/non_field_errors.html" with form=posting_form %}
+    <div class="form-grid">
+      {% for field in posting_form %}{% include "partials/field.html" %}{% endfor %}
+    </div>
+    <small class="help">Agar yeh employee pehle bhi Police-15 par reh chuka hai to save karne ke baad profile se purani postings bhi darj kar sakte hain.</small>
+  </div>
+  {% endif %}
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% if emp %}{% url 'employee_detail' emp.pk %}{% else %}{% url 'employee_list' %}{% endif %}">Cancel</a>
+    {% if not emp %}<button class="btn btn-ghost" type="submit" name="save_add" value="1">Save &amp; add another</button>{% endif %}
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+  </div>
+</form>
+{% endblock %}

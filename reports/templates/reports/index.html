@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><p>{{ count }} reports dastiyab hain. Har report ko filter, Excel mein download aur print / PDF kiya ja sakta hai.</p></div>
+<div class="report-groups">
+  {% for group, reports in groups %}
+  <section class="report-group">
+    <h2>{{ group }}</h2>
+    <div class="report-cards">
+      {% for r in reports %}
+      <a class="report-card" href="{% url 'report_view' r.key %}">
+        <span class="feature-icon"><svg class="ic"><use href="#i-{{ r.icon }}"/></svg></span>
+        <span><strong>{{ r.title }}</strong><small>{{ r.description }}</small></span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% empty %}
+    <div class="card"><div class="empty"><svg class="ic"><use href="#i-chart"/></svg><h3>Koi report on nahi</h3><p>Super Admin Feature Control se reports on kar sakte hain.</p></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="alert alert-warning"><svg class="ic"><use href="#i-info"/></svg>
+  <div>Default qawaid Sindh Government ke aam leave rules ke mutabiq rakhe gaye hain:
+  <strong>CL 20 din/saal</strong> (lapse, ek dafa mein max 10), <strong>EL 4 din/mahina</strong> (carry forward, max 120 ek dafa),
+  <strong>Medical 20 din/saal</strong> (carry forward, certificate zaroori).
+  In ko apne daftar ke <strong>latest notification</strong> se zaroor milayein. Har cheez yahan badli ja sakti hai, aur naye leave types bhi banaye ja sakte hain.</div>
+</div>
+
+<div class="page-head">
+  <p>{{ types|length }} leave types</p>
+  <div class="actions"><a class="btn btn-primary" href="?new=1"><svg class="ic"><use href="#i-plus"/></svg> Naya leave type</a></div>
+</div>
+
+{% if show_form %}
+<form method="post" class="card" style="margin-bottom:20px">{% csrf_token %}
+  <div class="card-head"><h2>{% if edit %}Edit: {{ edit.name }}{% else %}Naya leave type{% endif %}</h2></div>
+  {% if form.non_field_errors %}<div style="padding:16px 24px 0">{% include "partials/non_field_errors.html" %}</div>{% endif %}
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-file"/></svg>Pehchaan</div>
+    <div class="form-grid cols-4">
+      {% include "partials/field.html" with field=form.name %}
+      {% include "partials/field.html" with field=form.code %}
+      {% include "partials/field.html" with field=form.color %}
+      {% include "partials/field.html" with field=form.order %}
+      {% include "partials/field.html" with field=form.description wide=1 %}
+      {% include "partials/field.html" with field=form.gender %}
+      {% include "partials/field.html" with field=form.is_active %}
+    </div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-plus"/></svg>Credit (balance kaise milega)</div>
+    <div class="form-grid cols-4">
+      {% include "partials/field.html" with field=form.credit_method wide=1 %}
+      {% include "partials/field.html" with field=form.annual_quota %}
+      {% include "partials/field.html" with field=form.monthly_rate %}
+      {% include "partials/field.html" with field=form.prorate_yearly wide=1 %}
+    </div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-shield"/></svg>Qawaid</div>
+    <div class="form-grid cols-4">
+      {% include "partials/field.html" with field=form.carry_forward %}
+      {% include "partials/field.html" with field=form.max_carry_forward %}
+      {% include "partials/field.html" with field=form.max_per_application %}
+      {% include "partials/field.html" with field=form.max_per_month %}
+      {% include "partials/field.html" with field=form.allow_negative %}
+      {% include "partials/field.html" with field=form.allow_half_day %}
+      {% include "partials/field.html" with field=form.requires_certificate %}
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'leave_types' %}">Cancel</a>
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+  </div>
+</form>
+{% endif %}
+
+<div class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Leave type</th><th>Credit</th><th>Saal ke aakhir</th><th class="num">Max / dafa</th><th class="num">Max / mahina</th><th>Balance khatam</th><th>Certificate</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for t in types %}
+      <tr>
+        <td><span class="chip"><span class="swatch" style="background:{{ t.color }}"></span>{{ t.code }}</span> <strong>{{ t.name }}</strong><br><small class="muted">{{ t.description }}</small></td>
+        <td>{% if t.credit_method == "yearly" %}{{ t.annual_quota|floatformat:"-1" }} din / saal{% elif t.credit_method == "monthly" %}{{ t.monthly_rate|floatformat:"-1" }} din / mahina{% else %}Manual{% endif %}</td>
+        <td>{% if t.carry_forward %}<span class="badge badge-good">Carry forward{% if t.max_carry_forward %} (max {{ t.max_carry_forward|floatformat:"-1" }}){% endif %}</span>{% else %}<span class="badge badge-warning">Lapse</span>{% endif %}</td>
+        <td class="num">{{ t.max_per_application|floatformat:"-1"|default:"—" }}</td>
+        <td class="num">{% if t.max_per_month %}{{ t.max_per_month|floatformat:"-1" }}{% if "leave_monthly_limit" not in features %} <small class="muted" title="Feature Control mein switch band hai">(off)</small>{% endif %}{% else %}—{% endif %}</td>
+        <td>{% if t.allow_negative %}Warning{% else %}Block{% endif %}</td>
+        <td>{% if t.requires_certificate %}Zaroori{% else %}—{% endif %}</td>
+        <td>{% if t.is_active %}<span class="badge badge-good">Active</span>{% else %}<span class="badge">Inactive</span>{% endif %}</td>
+        <td class="right"><a class="btn btn-ghost btn-sm" href="?edit={{ t.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg> Edit</a></td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

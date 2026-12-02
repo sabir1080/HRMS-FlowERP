@@ -1,0 +1,49 @@
+<div class="card">
+  <div class="card-head">
+    <div><h2><svg class="ic"><use href="#i-calendar"/></svg> Leave balance</h2>
+      <small class="muted">{% if ctx.year %}{{ ctx.year }} · {% endif %}mojooda balance aur is saal li gayi chhutti</small></div>
+    <div class="actions no-print">
+      {% if perm.view %}<a class="btn btn-ghost btn-sm" href="{% url 'leave_card' ctx.emp.pk %}"><svg class="ic ic-sm"><use href="#i-file"/></svg> Leave card</a>{% endif %}
+      {% if ctx.self_view and ctx.can_apply %}
+        <a class="btn btn-primary btn-sm" href="{% url 'my_leave_apply' %}"><svg class="ic ic-sm"><use href="#i-plus"/></svg> Chhutti apply karein</a>
+      {% elif perm.edit %}
+        <a class="btn btn-primary btn-sm" href="{% url 'leave_create' %}?employee={{ ctx.emp.pk }}&next={{ request.path|urlencode }}%23leave"><svg class="ic ic-sm"><use href="#i-plus"/></svg> Leave darj karein</a>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="shift-tiles">
+      {% for t in ctx.types %}
+      <div class="shift-tile">
+        <div class="name"><span class="swatch" style="background:{{ t.type.color }}"></span>{{ t.type.name }}</div>
+        <div class="num" {% if t.balance < 0 %}style="color:var(--critical)"{% endif %}>{{ t.balance|floatformat:"-1" }}<small class="muted" style="font-size:13px"> din baqi</small></div>
+        <div class="sub">Is saal li: {{ t.taken|floatformat:"-1" }} din</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% if ctx.leaves %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Type</th><th>From</th><th>To</th><th class="num">Din</th><th>Order</th><th>Reason</th><th>Status</th><th class="no-print"></th></tr></thead>
+    <tbody>{% for a in ctx.leaves %}
+      <tr>
+        <td><span class="chip"><span class="swatch" style="background:{{ a.leave_type.color }}"></span>{{ a.leave_type.code }}</span></td>
+        <td>{{ a.start_date|date:"d-m-Y" }}</td><td>{{ a.end_date|date:"d-m-Y" }}</td>
+        <td class="num">{{ a.days|floatformat:"-1" }}</td>
+        <td>{{ a.order_no|default:"—" }}</td><td>{{ a.reason|default:"—" }}</td>
+        <td><span class="badge badge-{{ a.status_tone }}">{{ a.get_status_display }}</span>{% if a.status == "approved" and a.certificate_missing %} <span class="badge badge-serious">Certificate?</span>{% endif %}</td>
+        <td class="right no-print nowrap">
+          <a class="btn btn-ghost btn-sm" href="{% url 'leave_detail' a.pk %}" title="Detail"><svg class="ic ic-sm"><use href="#i-chevron"/></svg></a>
+          {% if ctx.self_view and a.status == "pending" %}
+            <form method="post" action="{% url 'my_leave_cancel' a.pk %}" style="display:inline" data-confirm="Yeh darkhwast wapas lein?">{% csrf_token %}<button class="btn btn-ghost btn-sm" title="Wapas lein"><svg class="ic ic-sm"><use href="#i-x"/></svg></button></form>
+          {% elif perm.edit and a.is_active_request and a.year.is_open %}
+            <a class="btn btn-ghost btn-sm" href="{% url 'leave_update' a.pk %}?next={{ request.path|urlencode }}%23leave"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <div class="empty" style="border-top:1px solid var(--border)"><p>Abhi koi chhutti darj nahi.</p></div>
+  {% endif %}
+</div>

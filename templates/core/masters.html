@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load ui %}
+{% block content %}
+<div class="tabs">
+  {% for key, m in masters.items %}
+    <a class="tab{% if key == kind %} active{% endif %}" href="{% url 'master_list_kind' key %}"><svg class="ic ic-sm"><use href="#i-{{ m.icon }}"/></svg>{{ m.title }}</a>
+  {% endfor %}
+</div>
+
+<div class="grid" style="grid-template-columns: minmax(0, 1fr) 360px; align-items:start">
+  <div class="card">
+    <div class="card-head"><div><h2>{{ cfg.title }}</h2><small class="muted">{{ cfg.help }}</small></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr>{% for f, label in cfg.columns %}<th>{{ label }}</th>{% endfor %}<th></th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr>
+            {% for c in r.cells %}<td>{% if kind == 'shifts' and forloop.first %}<span class="chip"><span class="swatch" style="background:{{ r.obj.color }}"></span>{{ c }}</span>{% else %}{{ c|cell }}{% endif %}</td>{% endfor %}
+            <td class="right nowrap">
+              <a class="btn btn-ghost btn-sm" href="?edit={{ r.obj.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a>
+              <form method="post" style="display:inline" data-confirm="'{{ r.obj }}' delete karein?">{% csrf_token %}
+                <input type="hidden" name="delete" value="{{ r.obj.pk }}">
+                <button class="btn btn-ghost btn-sm" type="submit" title="Delete"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button>
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="{{ cfg.columns|length|add:1 }}"><div class="empty"><p>Abhi kuch darj nahi.</p></div></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <form method="post" class="card" style="position:sticky;top:90px">{% csrf_token %}
+    <div class="card-head"><h2>{% if edit_obj %}Edit: {{ edit_obj }}{% else %}Naya {{ cfg.title|lower }}{% endif %}</h2></div>
+    <div class="card-body" style="display:grid;gap:14px">
+      {% include "partials/non_field_errors.html" %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    </div>
+    <div class="form-actions">
+      {% if edit_obj %}<a class="btn btn-ghost" href="{% url 'master_list_kind' kind %}">Cancel</a>{% endif %}
+      <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

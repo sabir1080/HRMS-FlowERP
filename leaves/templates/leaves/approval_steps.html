@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="alert alert-info"><svg class="ic"><use href="#i-info"/></svg>
+  <div>Har darkhwast level 1 se shuru hoti hai, aur har level ke approve karne par agle level par jaati hai. Aakhri level ki manzoori par chhutti balance se kat jaati hai.
+  <strong>"Sirf jab itne din ya zyada"</strong> se lambi chhutti ke liye extra level lagaya ja sakta hai (maslan SP sirf 15+ din ke liye).
+  Agar koi level set nahi to koi bhi Admin approve kar sakta hai. Super Admin ki manzoori hamesha aakhri hoti hai.</div>
+</div>
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 400px;align-items:start">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-layers"/></svg> Approval chain</h2></div>
+    {% if steps %}
+    <div class="stints">
+      {% for s in steps %}
+      <div class="stint{% if s.is_active %} open{% endif %}">
+        <span class="stint-dot">{{ s.order }}</span>
+        <div class="stint-card">
+          <div class="stint-head">
+            <div><strong style="font-size:15px">{{ s.name }}</strong>{% if not s.is_active %} <span class="badge">Inactive</span>{% endif %}</div>
+            <div class="actions">
+              <a class="btn btn-ghost btn-sm" href="?edit={{ s.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a>
+              <form method="post" style="display:inline" data-confirm="Yeh level hatayein?">{% csrf_token %}<input type="hidden" name="delete" value="{{ s.pk }}"><button class="btn btn-ghost btn-sm"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form>
+            </div>
+          </div>
+          <div class="stint-grid">
+            <div><small>Approvers</small>{% for u in s.approvers.all %}{{ u.display_name }}{% if not forloop.last %}, {% endif %}{% empty %}<span style="color:var(--critical)">Koi nahi!</span>{% endfor %}</div>
+            <div><small>Kab lagu</small>{% if s.min_days %}{{ s.min_days|floatformat:"-1" }}+ din ki chhutti{% else %}Har chhutti{% endif %}</div>
+            <div><small>Leave types</small>{% for t in s.leave_types.all %}{{ t.code }}{% if not forloop.last %}, {% endif %}{% empty %}Sab{% endfor %}</div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      <div class="empty"><svg class="ic"><use href="#i-layers"/></svg><h3>Koi level nahi</h3><p>Abhi har darkhwast koi bhi Admin approve karega. Daayen form se pehla level banayein.</p></div>
+    {% endif %}
+  </div>
+
+  <form method="post" class="card" style="position:sticky;top:90px">{% csrf_token %}
+    <div class="card-head"><h2>{% if edit %}Edit: {{ edit.name }}{% else %}Naya level{% endif %}</h2></div>
+    <div class="card-body" style="display:grid;gap:14px">
+      {% include "partials/non_field_errors.html" %}
+      {% include "partials/field.html" with field=form.order %}
+      {% include "partials/field.html" with field=form.name %}
+      <div class="field{% if form.approvers.errors %} has-error{% endif %}"><label>Approvers<span class="req">*</span></label>
+        <div class="check-list">{% for c in form.approvers %}<label>{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
+        {% for e in form.approvers.errors %}<small class="error">{{ e }}</small>{% endfor %}
+        <small class="help">Users &amp; Roles mein in ke account hone chahiye.</small></div>
+      {% include "partials/field.html" with field=form.min_days %}
+      <div class="field"><label>Leave types</label>
+        <div class="check-list">{% for c in form.leave_types %}<label>{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
+        <small class="help">{{ form.leave_types.help_text }}</small></div>
+      {% include "partials/field.html" with field=form.is_active %}
+    </div>
+    <div class="form-actions">
+      {% if edit %}<a class="btn btn-ghost" href="{% url 'leave_approval_steps' %}">Cancel</a>{% endif %}
+      <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

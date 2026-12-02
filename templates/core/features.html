@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p>Super Admin yahan se koi bhi module, feature ya report <strong>on / off</strong> kar sakta hai. Band cheezen menu, dashboard aur reports se fauran hat jaati hain. Data delete nahi hota.</p>
+  </div>
+</div>
+
+<div class="grid grid-3" style="margin-bottom:20px">
+  {% for g in groups %}
+  <a class="kpi" href="#{{ g.key }}">
+    <div class="kpi-top"><span class="kpi-label">{{ g.title }}</span>
+      <span class="kpi-icon"><svg class="ic"><use href="#i-{% if g.key == 'module' %}box{% elif g.key == 'report' %}chart{% else %}toggle{% endif %}"/></svg></span></div>
+    <div class="kpi-value">{{ g.on }}<small class="muted" style="font-size:16px"> / {{ g.items|length }} ON</small></div>
+  </a>
+  {% endfor %}
+</div>
+
+{% for g in groups %}
+<div class="card" id="{{ g.key }}">
+  <div class="card-head">
+    <div><h2>{{ g.title }}</h2><small class="muted">{{ g.description }}</small></div>
+  </div>
+  <div class="feature-list">
+    {% for item in g.items %}
+    {% with f=item.flag %}
+    <div class="feature-row{% if not f.enabled %} off{% endif %}{% if item.planned %} planned{% endif %}">
+      <span class="feature-icon"><svg class="ic"><use href="#i-{% if g.key == 'module' %}box{% elif g.key == 'report' %}file{% else %}toggle{% endif %}"/></svg></span>
+      <div class="feature-text">
+        <strong>{{ f.name }}
+          {% if item.planned %}<span class="badge badge-gold plain">Jald aa raha hai</span>{% endif %}
+          {% if item.orphan %}<span class="badge plain">Not installed</span>{% endif %}
+        </strong>
+        <small>{{ f.description }}</small>
+      </div>
+      {% if f.updated_by %}<span class="feature-meta">{{ f.updated_by }} · {{ f.updated_at|date:"d-m-Y H:i" }}</span>{% endif %}
+      <form method="post">{% csrf_token %}
+        <input type="hidden" name="key" value="{{ f.key }}">
+        <input type="hidden" name="enabled" value="{% if f.enabled %}0{% else %}1{% endif %}">
+        <label class="switch" title="{% if item.planned or item.orphan %}Module abhi install nahi hua{% else %}Click to turn {% if f.enabled %}OFF{% else %}ON{% endif %}{% endif %}">
+          <input type="checkbox" {% if f.enabled %}checked{% endif %} {% if item.planned or item.orphan %}disabled{% endif %} data-autosubmit aria-label="{{ f.name }}">
+          <span class="switch-track"></span>
+          <span class="switch-label" style="min-width:30px">{% if f.enabled %}ON{% else %}OFF{% endif %}</span>
+        </label>
+      </form>
+    </div>
+    {% endwith %}
+    {% empty %}
+      <div class="empty"><p>Is group mein kuch nahi.</p></div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+{% endblock %}

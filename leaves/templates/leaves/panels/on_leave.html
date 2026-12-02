@@ -1,0 +1,7 @@
+<div class="card">
+  <div class="card-head">
+    <h2><svg class="ic"><use href="#i-calendar"/></svg> Aaj chhutti par ({{ ctx.total }})</h2>
+    <a class="btn btn-ghost btn-sm" href="{% url 'leave_home' %}">Leave</a>
+  </div>
+  {% include "leaves/partials/leave_rows.html" with rows=ctx.rows empty="Aaj koi chhutti par nahi. Poori nafri duty par hai." show_return=1 %}
+</div>

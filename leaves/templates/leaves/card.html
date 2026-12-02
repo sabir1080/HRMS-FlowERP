@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'leave_balances' %}">Leave Balances</a> /</div>{% endblock %}
+{% block heading %}Leave Card{% endblock %}
+{% block content %}
+<div class="print-header"><div><h1>{{ site.org_name }}: Leave Card</h1><small>{{ emp.name }} · {{ emp.rank }} · {{ year }}</small></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
+
+<div class="page-head">
+  <div class="person">
+    <span class="person-initials" style="width:48px;height:48px;font-size:16px">{{ emp.name|slice:":1" }}</span>
+    <div><a class="row-link" style="font-size:18px" href="{% url 'employee_detail' emp.pk %}">{{ emp.name }}</a>
+      <small>{{ emp.rank.name }}{% if emp.belt_no %} · Belt {{ emp.belt_no }}{% endif %} · {{ emp.cnic }}</small></div>
+  </div>
+  <div class="actions">
+    <form method="get" class="actions">
+      <select class="input select" name="year" data-autosubmit style="width:auto">
+        {% for y in years %}<option value="{{ y.pk }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+      </select>
+    </form>
+    {% if "print_view" in features %}<button class="btn btn-ghost" type="button" data-print><svg class="ic"><use href="#i-print"/></svg> Print</button>{% endif %}
+    {% if perm.delete %}<a class="btn btn-ghost" href="{% url 'leave_adjust' %}?employee={{ emp.pk }}"><svg class="ic"><use href="#i-edit"/></svg> Adjustment</a>{% endif %}
+    {% if perm.edit %}<a class="btn btn-primary" href="{% url 'leave_create' %}?employee={{ emp.pk }}"><svg class="ic"><use href="#i-plus"/></svg> Leave darj karein</a>{% endif %}
+  </div>
+</div>
+
+{% for c in cards %}
+<div class="card">
+  <div class="card-head">
+    <h2><span class="swatch" style="display:inline-block;width:12px;height:12px;border-radius:3px;background:{{ c.type.color }}"></span> {{ c.type.name }} <small class="muted" style="font-weight:500">{{ c.type.rule_summary }}</small></h2>
+    <div class="actions">
+      <span class="chip">Opening <strong>{{ c.opening|floatformat:"-1" }}</strong></span>
+      <span class="chip">Credit <strong>+{{ c.credited|floatformat:"-1" }}</strong></span>
+      <span class="chip">Li gayi <strong>{{ c.availed|floatformat:"-1" }}</strong></span>
+      {% if c.lapsed %}<span class="chip">Lapse <strong>{{ c.lapsed|floatformat:"-1" }}</strong></span>{% endif %}
+      <span class="badge {% if c.closing < 0 %}badge-critical{% else %}badge-primary{% endif %} plain" style="font-size:13px">Balance {{ c.closing|floatformat:"-1" }}</span>
+    </div>
+  </div>
+  {% if c.lines %}
+  <div class="table-wrap"><table class="table table-compact">
+    <thead><tr><th>Date</th><th>Entry</th><th>Detail</th><th class="num">Credit</th><th class="num">Debit</th><th class="num">Balance</th></tr></thead>
+    <tbody>
+      <tr class="muted"><td>{{ year.start_date|date:"d-m-Y" }}</td><td>Pichle saal se</td><td></td><td></td><td></td><td class="num">{{ c.opening|floatformat:"-1" }}</td></tr>
+      {% for l in c.lines %}
+      <tr>
+        <td class="nowrap">{{ l.e.date|date:"d-m-Y" }}</td>
+        <td>{{ l.e.get_kind_display }}</td>
+        <td>{{ l.e.remarks }}</td>
+        <td class="num" style="color:var(--good)">{% if l.e.days > 0 %}+{{ l.e.days|floatformat:"-1" }}{% endif %}</td>
+        <td class="num">{% if l.e.days < 0 %}{{ l.e.days|floatformat:"-1" }}{% endif %}</td>
+        <td class="num"><strong>{{ l.running|floatformat:"-1" }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+    <div class="empty" style="padding:20px"><p>Is saal koi entry nahi.</p></div>
+  {% endif %}
+</div>
+{% empty %}
+<div class="card"><div class="empty"><svg class="ic"><use href="#i-calendar"/></svg><h3>Koi leave year nahi</h3></div></div>
+{% endfor %}
+{% endblock %}

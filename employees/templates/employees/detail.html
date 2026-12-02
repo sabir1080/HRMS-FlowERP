@@ -1,0 +1,167 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'employee_list' %}">Employees</a> /</div>{% endblock %}
+{% block heading %}Employee Profile{% endblock %}
+{% block content %}
+<div class="print-header"><div><h1>{{ site.org_name }}: Employee Profile</h1><small>{{ site.org_subtitle }}</small></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
+
+<section class="profile-hero">
+  {% if emp.photo and "employee_photo" in features %}<img class="profile-photo" src="{{ emp.photo.url }}" alt="{{ emp.name }}">
+  {% else %}<span class="profile-initials">{{ emp.name|initials }}</span>{% endif %}
+  <div class="profile-main">
+    <h2>{{ emp.name }}</h2>
+    <div class="sub">{{ emp.rank.name }}{% if emp.belt_no %} · Belt # {{ emp.belt_no }}{% endif %}{% if emp.father_name %} · s/o {{ emp.father_name }}{% endif %}</div>
+    <div class="profile-tags">
+      {% if current %}<span class="badge badge-good">Police-15 par posted · {{ current.posting_date|date:"d-m-Y" }} se</span>
+      {% else %}<span class="badge">Police-15 par posted nahi</span>{% endif %}
+      <span class="badge badge-{% status_tone emp.service_status %}">{{ emp.get_service_status_display }}</span>
+      {% if emp.shift %}<span class="badge plain">{{ emp.shift.name }} shift</span>{% endif %}
+      {% if emp.blood_group %}<span class="badge plain">Blood {{ emp.blood_group }}</span>{% endif %}
+    </div>
+  </div>
+  <div class="profile-stats">
+    <div class="pstat"><small>Mobile</small><strong>{{ emp.mobile|default:"—" }}</strong></div>
+    <div class="pstat"><small>Police-15 total</small><strong>{{ emp.total_p15_text }}</strong></div>
+    <div class="pstat"><small>Postings</small><strong>{{ stints|length }}</strong></div>
+    {% if emp.retirement_date %}<div class="pstat"><small>Retirement</small><strong>{{ emp.retirement_date|date:"d-m-Y" }}</strong></div>{% endif %}
+  </div>
+  <div class="profile-actions">
+    {% if "print_view" in features %}<button class="btn btn-ghost btn-sm" type="button" data-print><svg class="ic ic-sm"><use href="#i-print"/></svg> Print</button>{% endif %}
+    {% if perm.edit %}
+      {% if "postings" in features %}
+        {% if current %}<a class="btn btn-ghost btn-sm" href="{% url 'stint_transfer' emp.pk %}"><svg class="ic ic-sm"><use href="#i-arrow-out"/></svg> Transfer / Rawangi</a>
+        {% else %}<a class="btn btn-ghost btn-sm" href="{% url 'stint_create' emp.pk %}"><svg class="ic ic-sm"><use href="#i-arrow-in"/></svg> Nayi posting (Aamad)</a>{% endif %}
+      {% endif %}
+      <a class="btn btn-primary btn-sm" href="{% url 'employee_update' emp.pk %}"><svg class="ic ic-sm"><use href="#i-edit"/></svg> Edit</a>
+    {% endif %}
+  </div>
+</section>
+
+{% if emp.missing_fields %}
+<div class="alert alert-warning no-print"><svg class="ic"><use href="#i-alert"/></svg>
+  <div><strong>Record adhoora hai:</strong> {{ emp.missing_fields|join:", " }}{% if perm.edit %} · <a href="{% url 'employee_update' emp.pk %}">Abhi mukammal karein</a>{% endif %}</div>
+</div>
+{% endif %}
+
+<div class="tabs" data-tabs>
+  <button class="tab active" type="button" data-tab="profile"><svg class="ic ic-sm"><use href="#i-user"/></svg>Profile</button>
+  {% if "postings" in features %}<button class="tab" type="button" data-tab="postings"><svg class="ic ic-sm"><use href="#i-repeat"/></svg>Posting / Transfer <span class="count">{{ stints|length }}</span></button>{% endif %}
+  {% for t in module_tabs %}<button class="tab" type="button" data-tab="{{ t.id }}"><svg class="ic ic-sm"><use href="#i-{{ t.icon }}"/></svg>{{ t.label }}{% if t.count is not None %} <span class="count">{{ t.count }}</span>{% endif %}</button>{% endfor %}
+  {% if "contact_history" in features %}<button class="tab" type="button" data-tab="contacts"><svg class="ic ic-sm"><use href="#i-phone"/></svg>Mobile history <span class="count">{{ contact_history|length }}</span></button>{% endif %}
+</div>
+
+<div class="tab-panel active" id="profile">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-user"/></svg> Personal</h2></div>
+    <dl class="dl">
+      <div><dt>Name</dt><dd>{{ emp.name }}</dd></div>
+      <div><dt>Father / Husband</dt><dd class="{% if not emp.father_name %}empty-val{% endif %}">{{ emp.father_name|default:"Not set" }}</dd></div>
+      <div><dt>CNIC</dt><dd class="mono">{{ emp.cnic }}</dd></div>
+      <div><dt>Date of birth</dt><dd class="{% if not emp.date_of_birth %}empty-val{% endif %}">{% if emp.date_of_birth %}{{ emp.date_of_birth|date:"d-m-Y" }} <span class="muted">({{ emp.age }} saal)</span>{% else %}Not set{% endif %}</dd></div>
+      <div><dt>Gender</dt><dd>{{ emp.get_gender_display }}</dd></div>
+      <div><dt>Blood group</dt><dd class="{% if not emp.blood_group %}empty-val{% endif %}">{{ emp.blood_group|default:"Not set" }}</dd></div>
+      <div><dt>Domicile</dt><dd class="{% if not emp.domicile %}empty-val{% endif %}">{{ emp.domicile|default:"Not set" }}</dd></div>
+      <div><dt>Qualification</dt><dd class="{% if not emp.qualification %}empty-val{% endif %}">{{ emp.qualification|default:"Not set" }}</dd></div>
+    </dl>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-badge"/></svg> Service</h2></div>
+    <dl class="dl">
+      <div><dt>Rank</dt><dd>{{ emp.rank.name }}</dd></div>
+      <div><dt>BPS</dt><dd>{{ emp.effective_bps|default:"—" }}</dd></div>
+      <div><dt>Belt / Badge no.</dt><dd class="mono">{{ emp.belt_no|default:"—" }}</dd></div>
+      <div><dt>Personnel no.</dt><dd class="mono">{{ emp.personnel_no|default:"—" }}</dd></div>
+      <div><dt>Date of joining</dt><dd>{% if emp.date_of_joining %}{{ emp.date_of_joining|date:"d-m-Y" }} <span class="muted">({{ emp.service_length }})</span>{% else %}—{% endif %}</dd></div>
+      <div><dt>Retirement date</dt><dd>{{ emp.retirement_date|date:"d-m-Y"|default:"—" }}</dd></div>
+      <div><dt>Shift</dt><dd>{% if emp.shift %}{{ emp.shift.name }} <span class="muted">{{ emp.shift.timing }}</span>{% else %}—{% endif %}</dd></div>
+      <div><dt>Service status</dt><dd>{{ emp.get_service_status_display }}</dd></div>
+    </dl>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-phone"/></svg> Contact</h2></div>
+    <dl class="dl">
+      <div><dt>Mobile</dt><dd>{% if emp.mobile %}<a href="tel:{{ emp.mobile }}">{{ emp.mobile }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt>Alternate mobile</dt><dd>{{ emp.alternate_mobile|default:"—" }}</dd></div>
+      <div><dt>WhatsApp</dt><dd>{{ emp.whatsapp|default:"—" }}</dd></div>
+      <div><dt>Email</dt><dd>{{ emp.email|default:"—" }}</dd></div>
+      <div><dt>Emergency contact</dt><dd>{% if emp.emergency_name %}{{ emp.emergency_name }}{% if emp.emergency_relation %} ({{ emp.emergency_relation }}){% endif %}{% else %}—{% endif %}</dd></div>
+      <div><dt>Emergency mobile</dt><dd>{{ emp.emergency_mobile|default:"—" }}</dd></div>
+      <div style="grid-column:span 2"><dt>Present address</dt><dd>{{ emp.present_address|default:"—"|linebreaksbr }}</dd></div>
+      <div><dt>Permanent address</dt><dd>{{ emp.permanent_address|default:"—"|linebreaksbr }}</dd></div>
+    </dl>
+    {% if emp.remarks %}<div class="card-body" style="border-top:1px solid var(--border)"><small class="muted"><strong>Remarks</strong></small><p>{{ emp.remarks|linebreaksbr }}</p></div>{% endif %}
+  </div>
+  <p class="muted mt" style="font-size:12px">Record banaya: {{ emp.created_at|date:"d-m-Y H:i" }}{% if emp.created_by %} ({{ emp.created_by }}){% endif %} · Aakhri tabdeeli: {{ emp.updated_at|date:"d-m-Y H:i" }}{% if emp.updated_by %} ({{ emp.updated_by }}){% endif %}</p>
+  {% if perm.delete %}
+    <p class="no-print"><a href="{% url 'employee_delete' emp.pk %}" style="color:var(--critical);font-size:13px"><svg class="ic ic-sm"><use href="#i-trash"/></svg> Record delete karein</a></p>
+  {% endif %}
+</div>
+
+{% if "postings" in features %}
+<div class="tab-panel" id="postings">
+  <div class="card">
+    <div class="card-head">
+      <div><h2><svg class="ic"><use href="#i-repeat"/></svg> Police-15 posting history</h2>
+        <small class="muted">{{ stints|length }} posting{{ stints|length|pluralize }} · kul muddat {{ emp.total_p15_text }}</small></div>
+      {% if perm.edit %}<div class="actions">
+        {% if current %}<a class="btn btn-warn btn-sm" href="{% url 'stint_transfer' emp.pk %}"><svg class="ic ic-sm"><use href="#i-arrow-out"/></svg> Transfer darj karein</a>
+        {% else %}<a class="btn btn-good btn-sm" href="{% url 'stint_create' emp.pk %}"><svg class="ic ic-sm"><use href="#i-arrow-in"/></svg> Nayi posting</a>{% endif %}
+      </div>{% endif %}
+    </div>
+    {% if stints %}
+    <div class="stints">
+      {% for s in stints %}
+      <div class="stint{% if s.is_open %} open{% endif %}">
+        <span class="stint-dot">{{ forloop.revcounter }}</span>
+        <div class="stint-card">
+          <div class="stint-head">
+            <div class="stint-dates">{{ s.posting_date|date:"d M Y" }}<span class="arrow">→</span>{% if s.transfer_date %}{{ s.transfer_date|date:"d M Y" }}{% else %}<span style="color:var(--good)">Ab tak</span>{% endif %}</div>
+            <div class="actions">
+              <span class="badge {% if s.is_open %}badge-good{% endif %}">{{ s.duration }}</span>
+              {% if s.transfer_reason %}<span class="badge plain">{{ s.get_transfer_reason_display }}</span>{% endif %}
+              {% if perm.edit %}<a class="btn btn-ghost btn-sm" href="{% url 'stint_edit' s.pk %}" title="Edit"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a>{% endif %}
+              {% if perm.delete %}<form method="post" action="{% url 'stint_delete' s.pk %}" style="display:inline" data-confirm="Yeh posting record delete karein?">{% csrf_token %}<button class="btn btn-ghost btn-sm" title="Delete"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form>{% endif %}
+            </div>
+          </div>
+          <div class="stint-grid">
+            <div><small>Came from</small>{{ s.from_unit|default:"—" }}</div>
+            <div><small>Posting order</small>{{ s.posting_order_no|default:"—" }}{% if s.posting_order_date %} · {{ s.posting_order_date|date:"d-m-Y" }}{% endif %}</div>
+            {% if not s.is_open %}
+            <div><small>Went to</small>{{ s.to_unit|default:"—" }}</div>
+            <div><small>Transfer order</small>{{ s.transfer_order_no|default:"—" }}{% if s.transfer_order_date %} · {{ s.transfer_order_date|date:"d-m-Y" }}{% endif %}</div>
+            {% endif %}
+            {% if s.remarks %}<div style="grid-column:1/-1"><small>Remarks</small>{{ s.remarks }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+      <div class="empty"><svg class="ic"><use href="#i-repeat"/></svg><h3>Koi posting darj nahi</h3>
+        {% if perm.edit %}<a class="btn btn-good mt" href="{% url 'stint_create' emp.pk %}">Posting darj karein</a>{% endif %}</div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% for t in module_tabs %}
+<div class="tab-panel" id="{{ t.id }}">{% include t.template with ctx=t.ctx %}</div>
+{% endfor %}
+
+{% if "contact_history" in features %}
+<div class="tab-panel" id="contacts">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-phone"/></svg> Mobile number history</h2></div>
+    {% if contact_history %}
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Date</th><th>Field</th><th>Purana</th><th>Naya</th><th>By</th></tr></thead>
+      <tbody>{% for c in contact_history %}
+        <tr><td>{{ c.changed_at|date:"d-m-Y H:i" }}</td><td>{{ c.field_label }}</td><td class="muted">{{ c.old_value|default:"—" }}</td><td><strong>{{ c.new_value|default:"—" }}</strong></td><td>{{ c.changed_by|default:"—" }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}
+      <div class="empty"><svg class="ic"><use href="#i-phone"/></svg><p>Mobile number abhi tak tabdeel nahi hua.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

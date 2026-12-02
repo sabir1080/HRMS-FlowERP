@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card"><div class="error-page">
+  <div>
+    <span class="feature-icon" style="width:64px;height:64px;margin:0 auto 16px;border-radius:18px;background:var(--gold-100);color:#8a6508"><svg class="ic ic-lg"><use href="#i-toggle"/></svg></span>
+    <h2 style="margin-bottom:8px">Yeh feature band hai</h2>
+    <p class="muted">{{ feature_names|join:", " }}: Super Admin ne yeh feature off kiya hua hai.</p>
+    {% if perm.settings %}<a class="btn btn-primary mt" href="{% url 'feature_control' %}"><svg class="ic"><use href="#i-toggle"/></svg> Feature Control</a>
+    {% else %}<a class="btn btn-ghost mt" href="{% url 'dashboard' %}">Dashboard</a>{% endif %}
+  </div>
+</div></div>
+{% endblock %}

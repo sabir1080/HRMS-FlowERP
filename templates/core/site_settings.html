@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:900px">{% csrf_token %}
+  <div class="card-head"><div><h2>Organisation settings</h2><small class="muted">Naam, logo aur system ke qawaid (retirement age, alerts).</small></div></div>
+  {% include "partials/non_field_errors.html" %}
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-building"/></svg>Pehchaan</div>
+    <div class="form-grid cols-2">
+      {% include "partials/field.html" with field=form.org_name %}
+      {% include "partials/field.html" with field=form.district %}
+      {% include "partials/field.html" with field=form.org_subtitle wide=1 %}
+      {% include "partials/field.html" with field=form.logo %}
+      {% include "partials/field.html" with field=form.report_footer %}
+    </div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-settings"/></svg>Qawaid</div>
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.retirement_age %}
+      {% include "partials/field.html" with field=form.retirement_alert_months %}
+      {% include "partials/field.html" with field=form.long_posting_years %}
+    </div>
+  </div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save settings</button></div>
+</form>
+{% endblock %}

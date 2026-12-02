@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <form class="filters" method="get">
+    <div class="field grow"><label>Search</label><input class="input" type="search" name="q" value="{{ request.GET.q }}" placeholder="Record, user, model…"></div>
+    <div class="field"><label>Action</label>
+      <select class="input" name="action" data-autosubmit>
+        <option value="">Har action</option>
+        {% for k, v in actions %}<option value="{{ k }}" {% if request.GET.action == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label>From</label><input class="input" type="date" name="from" value="{{ request.GET.from }}"></div>
+    <div class="field"><label>To</label><input class="input" type="date" name="to" value="{{ request.GET.to }}"></div>
+    <button class="btn btn-dark" type="submit"><svg class="ic"><use href="#i-filter"/></svg> Filter</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Waqt</th><th>User</th><th>Action</th><th>Record</th><th>Tabdeeli</th><th>IP</th></tr></thead>
+      <tbody>
+      {% for log in page_obj %}
+        <tr>
+          <td class="nowrap">{{ log.timestamp|date:"d-m-Y H:i" }}</td>
+          <td>{{ log.user|default:"—" }}</td>
+          <td><span class="badge {% if log.action == 'create' %}badge-good{% elif log.action == 'delete' or log.action == 'login_failed' %}badge-critical{% elif log.action == 'update' or log.action == 'toggle' %}badge-primary{% endif %}">{{ log.get_action_display }}</span></td>
+          <td>{% if log.model_label %}<small class="muted">{{ log.model_label }}</small><br>{% endif %}{{ log.object_repr|default:log.description }}</td>
+          <td style="max-width:460px">
+            {% if log.changes %}
+              <details><summary class="muted" style="cursor:pointer">{{ log.changes|length }} field{{ log.changes|length|pluralize }}</summary>
+                <table class="table table-compact" style="margin-top:6px">
+                  {% for k, v in log.changes.items %}<tr><td><strong>{{ k }}</strong></td><td class="muted">{{ v.0|default:"—" }}</td><td>→ {{ v.1|default:"—" }}</td></tr>{% endfor %}
+                </table></details>
+            {% else %}<span class="muted">{{ log.description }}</span>{% endif %}
+          </td>
+          <td class="mono muted">{{ log.ip|default:"" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6"><div class="empty"><svg class="ic"><use href="#i-history"/></svg><p>Koi record nahi mila.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div style="padding:12px 20px">{% include "partials/pagination.html" %}</div>
+</div>
+{% endblock %}

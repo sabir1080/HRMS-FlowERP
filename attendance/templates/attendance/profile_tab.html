@@ -1,0 +1,38 @@
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-calendar"/></svg> Agle 14 din ki duty</h2></div>
+    <div class="card-body">
+      <div class="duty-strip">
+        {% for u in ctx.upcoming %}
+        <div class="duty-day{% if forloop.first %} today{% endif %}" title="{{ u.d|date:'l d M' }}">
+          <small>{{ u.d|date:"D" }}</small><strong>{{ u.d.day }}</strong>
+          {% if u.leave %}<span class="code lv">{{ u.leave.leave_type.code }}</span>
+          {% elif u.off %}<span class="code" style="background:#cbd5e1;color:#334155">O</span>
+          {% elif u.shift %}<span class="code" style="background:{{ u.shift.color }}">{{ u.shift.code|default:u.shift.name|slice:":1" }}</span>
+          {% else %}<span class="code" style="background:#eef2f7;color:#94a3b8">–</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-check"/></svg> {{ ctx.month|date:"F Y" }} ki haazri</h2></div>
+    <div class="card-body">
+      <div class="shift-tiles">
+        <div class="shift-tile"><div class="name">Haazir</div><div class="num" style="color:var(--good)">{{ ctx.present }}</div></div>
+        <div class="shift-tile"><div class="name">Absent</div><div class="num" {% if ctx.counts.A %}style="color:var(--critical)"{% endif %}>{{ ctx.counts.A|default:0 }}</div></div>
+        <div class="shift-tile"><div class="name">Late</div><div class="num">{{ ctx.counts.L|default:0 }}</div></div>
+        <div class="shift-tile"><div class="name">Leave</div><div class="num">{{ ctx.counts.LV|default:0 }}</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card span-2">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-history"/></svg> Haaliya haazri</h2></div>
+    {% if ctx.recent %}
+    <div class="table-wrap"><table class="table table-compact">
+      <thead><tr><th>Date</th><th>Shift</th><th>Status</th><th>Time in</th><th>Remarks</th></tr></thead>
+      <tbody>{% for a in ctx.recent %}<tr><td>{{ a.date|date:"D d-m-Y" }}</td><td>{{ a.shift|default:"—" }}</td><td><span class="badge badge-{{ a.tone }}">{{ a.get_status_display }}</span></td><td>{{ a.time_in|time:"H:i"|default:"—" }}</td><td>{{ a.remarks|default:"—" }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="empty"><p>Abhi koi haazri darj nahi.</p></div>{% endif %}
+  </div>
+</div>

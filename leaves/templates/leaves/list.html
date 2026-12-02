@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <p>{{ page_obj.paginator.count }} records · kul {{ total_days|floatformat:"-1" }} din</p>
+  <div class="actions">
+    {% if "excel_export" in features %}<a class="btn btn-ghost" href="?{% if querystring %}{{ querystring }}&{% endif %}export=xlsx"><svg class="ic"><use href="#i-download"/></svg> Excel</a>{% endif %}
+    {% if perm.edit %}<a class="btn btn-primary" href="{% url 'leave_create' %}"><svg class="ic"><use href="#i-plus"/></svg> Leave darj karein</a>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <form class="filters" method="get">
+    <div class="field grow"><label>Search</label>{{ form.q }}</div>
+    <div class="field"><label>Type</label>{{ form.leave_type }}</div>
+    <div class="field"><label>Year</label>{{ form.year }}</div>
+    <div class="field"><label>From</label>{{ form.date_from }}</div>
+    <div class="field"><label>To</label>{{ form.date_to }}</div>
+    <div class="field"><label>Status</label>{{ form.status }}</div>
+    <button class="btn btn-dark" type="submit"><svg class="ic"><use href="#i-filter"/></svg> Filter</button>
+    {% if request.GET %}<a class="btn btn-ghost" href="{% url 'leave_list' %}">Reset</a>{% endif %}
+  </form>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th class="num">Din</th><th>Order no.</th><th>Sanctioned by</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for a in page_obj %}
+      <tr>
+        <td><a class="row-link" href="{% url 'employee_detail' a.employee.pk %}#leave">{{ a.employee.name }}</a><br><small class="muted">{{ a.employee.rank.name }}{% if a.employee.belt_no %} · {{ a.employee.belt_no }}{% endif %}</small></td>
+        <td><span class="chip"><span class="swatch" style="background:{{ a.leave_type.color }}"></span>{{ a.leave_type.code }}</span>{% if a.half_day %} <span class="badge plain">½</span>{% endif %}</td>
+        <td class="nowrap">{{ a.start_date|date:"d-m-Y" }}</td>
+        <td class="nowrap">{{ a.end_date|date:"d-m-Y" }}</td>
+        <td class="num">{{ a.days|floatformat:"-1" }}</td>
+        <td>{{ a.order_no|default:"—" }}{% if a.order_date %}<br><small class="muted">{{ a.order_date|date:"d-m-Y" }}</small>{% endif %}</td>
+        <td>{{ a.sanctioned_by|default:"—" }}</td>
+        <td><span class="badge badge-{{ a.status_tone }}" title="{{ a.cancel_reason }}">{{ a.get_status_display }}</span>
+            {% if a.status == "approved" and a.certificate_missing %} <span class="badge badge-serious" title="Certificate upload nahi hua">Cert?</span>{% endif %}</td>
+        <td class="right nowrap">
+          <a class="btn btn-ghost btn-sm" href="{% url 'leave_detail' a.pk %}" title="Detail"><svg class="ic ic-sm"><use href="#i-chevron"/></svg></a>
+          {% if perm.edit and a.is_active_request and a.year.is_open %}
+            <a class="btn btn-ghost btn-sm" href="{% url 'leave_update' a.pk %}" title="Edit"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a>
+            <a class="btn btn-ghost btn-sm" href="{% url 'leave_cancel' a.pk %}" title="Cancel"><svg class="ic ic-sm"><use href="#i-x"/></svg></a>
+          {% endif %}
+        </td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="9"><div class="empty"><svg class="ic"><use href="#i-calendar"/></svg><h3>Koi record nahi</h3><p>Filters badal kar dekhein.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div style="padding:12px 20px">{% include "partials/pagination.html" %}</div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% load ui %}
+{% block content %}
+<div class="page-head"><p>{{ pending|length }} darkhwast{{ pending|length|pluralize:"ein" }} aap ke faisle ki muntazir hain.</p></div>
+<div class="card">
+  <div class="card-head"><h2><svg class="ic"><use href="#i-check"/></svg> Muntazir darkhwastein</h2></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Employee</th><th>Type</th><th>Muddat</th><th class="num">Din</th><th>Reason</th><th>Level</th><th>Apply kiya</th><th></th></tr></thead>
+    <tbody>
+    {% for a in pending %}
+      <tr>
+        <td><div class="person"><span class="person-initials">{{ a.employee.name|initials }}</span><div><strong>{{ a.employee.name }}</strong><small>{{ a.employee.rank.name }}</small></div></div></td>
+        <td><span class="chip"><span class="swatch" style="background:{{ a.leave_type.color }}"></span>{{ a.leave_type.code }}</span></td>
+        <td class="nowrap">{{ a.start_date|date:"d M" }} → {{ a.end_date|date:"d M Y" }}</td>
+        <td class="num">{{ a.days|floatformat:"-1" }}</td>
+        <td>{{ a.reason|default:"—"|truncatechars:40 }}</td>
+        <td><span class="badge badge-warning">{{ a.current_step.name|default:"Admin" }}</span></td>
+        <td class="muted">{{ a.created_by|default:"—" }}<br><small>{{ a.created_at|date:"d-m-Y H:i" }}</small></td>
+        <td class="right"><a class="btn btn-primary btn-sm" href="{% url 'leave_detail' a.pk %}">Dekhein &amp; faisla</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="8"><div class="empty"><svg class="ic"><use href="#i-check"/></svg><h3>Sab saaf hai</h3><p>Koi darkhwast aap ke faisle ki muntazir nahi.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+{% if done %}
+<div class="card">
+  <div class="card-head"><h2><svg class="ic"><use href="#i-history"/></svg> Aap ke haaliya faisle</h2></div>
+  <div class="table-wrap"><table class="table table-compact">
+    <thead><tr><th>Employee</th><th>Type</th><th>Muddat</th><th class="num">Din</th><th>Mojooda status</th><th></th></tr></thead>
+    <tbody>{% for a in done %}
+      <tr><td>{{ a.employee.name }}</td><td>{{ a.leave_type.code }}</td><td>{{ a.start_date|date:"d-m-Y" }} → {{ a.end_date|date:"d-m-Y" }}</td>
+        <td class="num">{{ a.days|floatformat:"-1" }}</td><td><span class="badge badge-{{ a.status_tone }}">{{ a.get_status_display }}</span></td>
+        <td class="right"><a class="btn btn-ghost btn-sm" href="{% url 'leave_detail' a.pk %}">Detail</a></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

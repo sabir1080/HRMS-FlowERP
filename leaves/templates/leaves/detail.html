@@ -1,0 +1,78 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}<div class="crumbs">{% if perm.approve %}<a href="{% url 'leave_approvals' %}">Approvals</a>{% elif perm.view %}<a href="{% url 'leave_list' %}">Leave Register</a>{% else %}<a href="{% url 'my_portal' %}">My Portal</a>{% endif %} /</div>{% endblock %}
+{% block content %}
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 360px;align-items:start">
+  <div>
+    <div class="card">
+      <div class="card-head">
+        <div class="person">
+          <span class="person-initials">{{ app.employee.name|initials }}</span>
+          <div><strong>{{ app.employee.name }}</strong><small>{{ app.employee.rank }}{% if app.employee.belt_no %} · Belt {{ app.employee.belt_no }}{% endif %}{% if app.employee.shift %} · {{ app.employee.shift }} shift{% endif %}</small></div>
+        </div>
+        <span class="badge badge-{{ app.status_tone }}" style="font-size:13px">{{ app.get_status_display }}{% if app.status == "pending" and app.current_step %}: {{ app.current_step.name }}{% endif %}</span>
+      </div>
+      <dl class="dl">
+        <div><dt>Leave type</dt><dd><span class="chip"><span class="swatch" style="background:{{ app.leave_type.color }}"></span>{{ app.leave_type.name }}</span></dd></div>
+        <div><dt>Muddat</dt><dd>{{ app.start_date|date:"d M Y" }} → {{ app.end_date|date:"d M Y" }}</dd></div>
+        <div><dt>Din</dt><dd><strong>{{ app.days|floatformat:"-1" }}</strong>{% if app.half_day %} (half day){% endif %}</dd></div>
+        <div><dt>Mojooda balance</dt><dd>{{ balance|floatformat:"-1" }} din{% if balance_after is not None %} → <strong {% if balance_after < 0 %}style="color:var(--critical)"{% endif %}>{{ balance_after|floatformat:"-1" }}</strong> manzoori ke baad{% endif %}</dd></div>
+        <div><dt>Reason</dt><dd>{{ app.reason|default:"—" }}</dd></div>
+        <div><dt>Chhutti ke dauran pata</dt><dd>{{ app.address_during_leave|default:"—" }}</dd></div>
+        <div><dt>Order no.</dt><dd>{{ app.order_no|default:"—" }}</dd></div>
+        <div><dt>Sanctioned by</dt><dd>{{ app.sanctioned_by|default:"—" }}</dd></div>
+        <div><dt>Certificate</dt><dd>{% if app.certificate %}<a href="{{ app.certificate.url }}" target="_blank">File dekhein</a>{% elif app.leave_type.requires_certificate %}<span class="badge badge-serious">Missing</span>{% else %}—{% endif %}</dd></div>
+      </dl>
+    </div>
+
+    {% if clashes %}
+    <div class="card">
+      <div class="card-head"><h2><svg class="ic"><use href="#i-users"/></svg> Isi shift ke log jo in dino chhutti par hain</h2></div>
+      <ul class="timeline">{% for c in clashes %}
+        <li><span class="when">{{ c.start_date|date:"d M" }}–{{ c.end_date|date:"d M" }}</span><span class="tl-icon tl-out"><svg class="ic ic-sm"><use href="#i-calendar"/></svg></span>
+          <span>{{ c.employee.name }} <span class="muted">· {{ c.employee.rank.short_name }}</span></span><span class="chip">{{ c.leave_type.code }}</span></li>
+      {% endfor %}</ul>
+    </div>
+    {% endif %}
+
+    {% if can_decide %}
+    <form method="post" class="card">{% csrf_token %}
+      <div class="card-head"><h2><svg class="ic"><use href="#i-check"/></svg> Aap ka faisla{% if app.current_step %} ({{ app.current_step.name }}){% endif %}</h2></div>
+      <div class="card-body">
+        <div class="field"><label for="remarks">Remarks</label><textarea class="input" name="remarks" id="remarks" rows="2" placeholder="Reject karne par wajah zaroori hai"></textarea></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-danger" type="submit" name="decision" value="reject"><svg class="ic"><use href="#i-x"/></svg> Reject</button>
+        <button class="btn btn-good" type="submit" name="decision" value="approve"><svg class="ic"><use href="#i-check"/></svg> Approve</button>
+      </div>
+    </form>
+    {% endif %}
+  </div>
+
+  <aside class="card" style="position:sticky;top:90px">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-history"/></svg> Approval ka safar</h2></div>
+    <div class="stints">
+      {% for a in actions %}
+      <div class="stint{% if a.action == 'approve' %} open{% endif %}">
+        <span class="stint-dot" {% if a.action == 'reject' %}style="background:var(--critical);color:#fff"{% endif %}>{% if a.action == 'approve' %}✓{% elif a.action == 'reject' %}✕{% else %}•{% endif %}</span>
+        <div class="stint-card" style="padding:10px 12px">
+          <strong>{{ a.get_action_display }}</strong>{% if a.step_name %} <span class="muted">· {{ a.step_name }}</span>{% endif %}
+          <div class="muted" style="font-size:12px">{{ a.user|default:"—" }} · {{ a.at|date:"d-m-Y H:i" }}</div>
+          {% if a.remarks %}<div style="margin-top:4px">{{ a.remarks }}</div>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+      {% if app.status == "pending" %}
+        {% for s in steps %}{% if s == app.current_step or forloop.counter0 >= 0 %}
+        <div class="stint"><span class="stint-dot">{{ s.order }}</span>
+          <div class="stint-card" style="padding:10px 12px;{% if s == app.current_step %}border-color:#fde68a;background:#fffbeb{% else %}opacity:.7{% endif %}">
+            <strong>{{ s.name }}</strong> {% if s == app.current_step %}<span class="badge badge-warning">Muntazir</span>{% endif %}
+            <div class="muted" style="font-size:12px">{% for u in s.approvers.all %}{{ u.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+          </div></div>
+        {% endif %}{% empty %}
+        <div class="stint"><span class="stint-dot">1</span><div class="stint-card" style="padding:10px 12px;border-color:#fde68a;background:#fffbeb"><strong>Admin</strong> <span class="badge badge-warning">Muntazir</span><div class="muted" style="font-size:12px">Koi approval chain set nahi, is liye koi bhi Admin faisla karega.</div></div></div>
+        {% endfor %}
+      {% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

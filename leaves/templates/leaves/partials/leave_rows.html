@@ -1,0 +1,14 @@
+{% if rows %}
+<ul class="timeline">
+  {% for a in rows %}
+  <li>
+    <span class="when">{% if show_return %}Wapsi {{ a.end_date|date:"d M" }}{% else %}{{ a.start_date|date:"d M" }}{% endif %}</span>
+    <span class="tl-icon" style="background:{{ a.leave_type.color }}1f;color:{{ a.leave_type.color }}"><svg class="ic ic-sm"><use href="#i-calendar"/></svg></span>
+    <span><a class="row-link" href="{% url 'employee_detail' a.employee.pk %}#leave">{{ a.employee.name }}</a> <span class="muted">· {{ a.employee.rank.short_name|default:a.employee.rank.name }}</span></span>
+    <span class="chip"><span class="swatch" style="background:{{ a.leave_type.color }}"></span>{{ a.leave_type.code }} · {{ a.days|floatformat:"-1" }} din</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><svg class="ic"><use href="#i-calendar"/></svg><p>{{ empty }}</p></div>
+{% endif %}

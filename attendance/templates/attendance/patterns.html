@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="alert alert-info"><svg class="ic"><use href="#i-info"/></svg>
+  <div>Rotation pattern har din ki duty ka dohrata hua cycle hai. Shift codes:
+    {% for s in shifts %}<strong>{{ s.code|default:s.name|slice:":1" }}</strong>={{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}, <strong>O</strong>=Rest/Off.
+    <code>*</code> se dohrayein. Maslan <code>M*6, O, E*6, O, N*6, O</code> = 6 din Morning, 1 rest, 6 Evening, 1 rest, 6 Night, 1 rest (21 din).
+    Phir <a href="{% url 'roster_assign' %}">Rotation Assignment</a> mein employees ko pattern dein. Group A/B/C ke liye shuru ki tareekh mukhtalif rakhein.</div>
+</div>
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 380px;align-items:start">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-repeat"/></svg> Patterns</h2><a class="btn btn-ghost btn-sm" href="{% url 'roster_assign' %}">Assign karein</a></div>
+    {% for it in items %}
+      <div class="feature-row{% if not it.p.is_active %} off{% endif %}" style="align-items:flex-start">
+        <div class="feature-text">
+          <strong>{{ it.p.name }} <span class="badge plain">{{ it.seq|length }} din cycle</span> <span class="badge badge-primary plain">{{ it.count }} employees</span></strong>
+          <small>{{ it.p.description }}</small>
+          <div class="seq">{% for c in it.seq %}<span style="{% if c.color %}background:{{ c.color }}{% else %}background:#cbd5e1;color:#334155{% endif %}">{{ c.c }}</span>{% endfor %}</div>
+        </div>
+        <div class="actions">
+          <a class="btn btn-ghost btn-sm" href="?edit={{ it.p.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a>
+          <form method="post" data-confirm="Yeh pattern hatayein? Is ke employees ki rotation bhi hat jayegi.">{% csrf_token %}<input type="hidden" name="delete" value="{{ it.p.pk }}"><button class="btn btn-ghost btn-sm"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form>
+        </div>
+      </div>
+    {% empty %}
+      <div class="empty"><svg class="ic"><use href="#i-repeat"/></svg><h3>Koi pattern nahi</h3><p>Pattern ke baghair har employee apni mojooda shift par roz rehta hai.</p></div>
+    {% endfor %}
+  </div>
+  <form method="post" class="card" style="position:sticky;top:90px">{% csrf_token %}
+    <div class="card-head"><h2>{% if edit %}Edit: {{ edit.name }}{% else %}Naya pattern{% endif %}</h2></div>
+    <div class="card-body" style="display:grid;gap:14px">
+      {% include "partials/non_field_errors.html" %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    </div>
+    <div class="form-actions">
+      {% if edit %}<a class="btn btn-ghost" href="{% url 'roster_patterns' %}">Cancel</a>{% endif %}
+      <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

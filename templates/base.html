@@ -1,0 +1,90 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ page_title|default:"Dashboard" }}{% endblock %} · {{ site.org_name }} HRMS</title>
+  <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% include "partials/icons.html" %}
+{% block body %}
+<div class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{% url 'dashboard' %}">
+      {% if site.logo %}<img src="{{ site.logo.url }}" alt="" class="brand-logo">{% else %}<img src="{% static 'img/logo.svg' %}" alt="" class="brand-logo">{% endif %}
+      <span class="brand-text">
+        <strong>{{ site.org_name }}</strong>
+        <small>{{ site.org_subtitle }}</small>
+      </span>
+    </a>
+    <nav class="nav">
+      {% for section, items in nav_sections %}
+        <div class="nav-section">{{ section }}</div>
+        {% for item in items %}
+          <a href="{{ item.url }}" class="nav-link{% if item.active %} active{% endif %}">
+            <svg class="ic"><use href="#i-{{ item.icon }}"/></svg><span>{{ item.label }}</span>
+          </a>
+        {% endfor %}
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <span class="dot-online"></span> Offline-ready · v1.0
+    </div>
+  </aside>
+  <div class="sidebar-backdrop" data-close-sidebar></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn only-mobile" type="button" data-open-sidebar aria-label="Menu"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <div class="topbar-title">
+        {% block breadcrumbs %}{% endblock %}
+        <h1>{% block heading %}{{ page_title }}{% endblock %}</h1>
+      </div>
+      <div class="topbar-actions">
+        {% if perm.view and "employees" in features %}
+        <form class="top-search" action="{% url 'employee_list' %}" method="get" role="search">
+          <svg class="ic"><use href="#i-search"/></svg>
+          <input type="search" name="q" placeholder="Search naam, CNIC, belt, mobile…" aria-label="Search employees">
+          <input type="hidden" name="posting" value="all">
+        </form>
+        {% endif %}
+        <details class="user-menu">
+          <summary>
+            <span class="avatar">{{ user.initials }}</span>
+            <span class="user-meta"><strong>{{ user.display_name }}</strong><small>{{ user.role_label }}</small></span>
+          </summary>
+          <div class="menu-pop">
+            <div class="menu-head">{{ user.username }}</div>
+            {% if perm.settings %}<a href="{% url 'feature_control' %}"><svg class="ic"><use href="#i-toggle"/></svg>Feature Control</a>{% endif %}
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+              <button type="submit"><svg class="ic"><use href="#i-logout"/></svg>Logout</button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </header>
+
+    <main class="content">
+      {% if messages %}
+        <div class="toasts">
+          {% for m in messages %}
+            <div class="toast toast-{{ m.tags }}" role="status">
+              <svg class="ic"><use href="#i-{% if m.tags == 'success' %}check{% elif m.tags == 'error' %}alert{% else %}info{% endif %}"/></svg>
+              <span>{{ m }}</span>
+              <button type="button" class="toast-x" data-dismiss aria-label="Close"><svg class="ic"><use href="#i-x"/></svg></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}
+<script src="{% static 'js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load ui %}
+{% block heading %}My Portal{% endblock %}
+{% block content %}
+<section class="profile-hero">
+  {% if emp.photo %}<img class="profile-photo" src="{{ emp.photo.url }}" alt="{{ emp.name }}">
+  {% else %}<span class="profile-initials">{{ emp.name|initials }}</span>{% endif %}
+  <div class="profile-main">
+    <h2>{{ emp.name }}</h2>
+    <div class="sub">{{ emp.rank.name }}{% if emp.belt_no %} · Belt # {{ emp.belt_no }}{% endif %}</div>
+    <div class="profile-tags">
+      {% if emp.shift %}<span class="badge plain">{{ emp.shift.name }} shift {{ emp.shift.timing }}</span>{% endif %}
+      <span class="badge badge-{% status_tone emp.service_status %}">{{ emp.get_service_status_display }}</span>
+    </div>
+  </div>
+  <div class="profile-stats">
+    <div class="pstat"><small>Mobile</small><strong>{{ emp.mobile|default:"—" }}</strong></div>
+    <div class="pstat"><small>Police-15 total</small><strong>{{ emp.total_p15_text }}</strong></div>
+  </div>
+</section>
+
+{% if module_tabs %}
+<div class="tabs" data-tabs>
+  {% for t in module_tabs %}<button class="tab{% if forloop.first %} active{% endif %}" type="button" data-tab="{{ t.id }}"><svg class="ic ic-sm"><use href="#i-{{ t.icon }}"/></svg>{{ t.label }}{% if t.count is not None %} <span class="count">{{ t.count }}</span>{% endif %}</button>{% endfor %}
+</div>
+{% for t in module_tabs %}
+<div class="tab-panel{% if forloop.first %} active{% endif %}" id="{{ t.id }}">{% include t.template with ctx=t.ctx %}</div>
+{% endfor %}
+{% else %}
+<div class="card"><div class="empty"><svg class="ic"><use href="#i-user"/></svg><h3>Abhi koi module on nahi</h3></div></div>
+{% endif %}
+{% endblock %}

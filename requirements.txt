@@ -1,0 +1,7 @@
+Django>=5.2,<6.0
+waitress>=3.0
+whitenoise>=6.6
+pillow>=10.0
+openpyxl>=3.1
+# For PostgreSQL (optional, set DB_ENGINE=postgres in .env):
+# psycopg[binary]>=3.1

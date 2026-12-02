@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <p><span class="badge {% if year.is_open %}badge-good{% endif %}">{{ year }} · {{ year.get_status_display }}</span>
+      <span class="muted">{{ year.start_date|date:"d M Y" }} se {{ year.end_date|date:"d M Y" }}</span></p>
+  </div>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'leave_balances' %}"><svg class="ic"><use href="#i-grid"/></svg> Balances</a>
+    <a class="btn btn-ghost" href="{% url 'leave_list' %}"><svg class="ic"><use href="#i-list"/></svg> Register</a>
+    {% if perm.edit %}<a class="btn btn-primary" href="{% url 'leave_create' %}"><svg class="ic"><use href="#i-plus"/></svg> Leave darj karein</a>{% endif %}
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi tone-primary">
+    <div class="kpi-top"><span class="kpi-label">Aaj chhutti par</span><span class="kpi-icon"><svg class="ic"><use href="#i-calendar"/></svg></span></div>
+    <div class="kpi-value">{{ on_leave|length }}</div>
+    <div class="kpi-hint">{{ today|date:"d M Y" }}</div>
+  </div>
+  {% for s in type_stats %}
+  <a class="kpi" href="{% url 'leave_list' %}?leave_type={{ s.type.pk }}&year={{ year.pk }}">
+    <div class="kpi-top"><span class="kpi-label">{{ s.type.name }}</span>
+      <span class="kpi-icon" style="background:{{ s.type.color }}1f;color:{{ s.type.color }}"><svg class="ic"><use href="#i-file"/></svg></span></div>
+    <div class="kpi-value">{{ s.days|floatformat:"-1" }}<small class="muted" style="font-size:14px"> din</small></div>
+    <div class="kpi-hint">{{ s.count }} chhuttiyan {{ year.year }} mein · aaj {{ s.today }}</div>
+  </a>
+  {% endfor %}
+  {% if pending_count and "leave_approval" in features %}
+  <a class="kpi tone-warning" href="{% if perm.approve %}{% url 'leave_approvals' %}{% else %}{% url 'leave_list' %}?status=pending{% endif %}">
+    <div class="kpi-top"><span class="kpi-label">Pending darkhwastein</span><span class="kpi-icon"><svg class="ic"><use href="#i-check"/></svg></span></div>
+    <div class="kpi-value">{{ pending_count }}</div><div class="kpi-hint">Approval ke muntazir</div>
+  </a>
+  {% endif %}
+  {% if missing_cert %}
+  <a class="kpi tone-serious" href="{% url 'report_view' 'leave_certificates' %}">
+    <div class="kpi-top"><span class="kpi-label">Certificate missing</span><span class="kpi-icon"><svg class="ic"><use href="#i-alert"/></svg></span></div>
+    <div class="kpi-value">{{ missing_cert }}</div><div class="kpi-hint">Medical waghaira</div>
+  </a>
+  {% endif %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-calendar"/></svg> Aaj chhutti par</h2>
+      <a class="btn btn-ghost btn-sm" href="{% url 'report_view' 'on_leave' %}">Report</a></div>
+    {% include "leaves/partials/leave_rows.html" with rows=on_leave empty="Aaj koi chhutti par nahi." show_return=1 %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-clock"/></svg> Agle 7 din mein shuru hone wali</h2></div>
+    {% include "leaves/partials/leave_rows.html" with rows=upcoming empty="Agle hafte koi chhutti shuru nahi ho rahi." %}
+  </div>
+  <div class="card span-2">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-history"/></svg> Haal hi mein darj</h2>
+      <a class="btn btn-ghost btn-sm" href="{% url 'leave_list' %}">Poora register</a></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th class="num">Din</th><th>Order</th><th>Darj kiya</th><th>Status</th></tr></thead>
+      <tbody>{% for a in recent %}
+        <tr>
+          <td><a class="row-link" href="{% url 'employee_detail' a.employee.pk %}#leave">{{ a.employee.name }}</a> <small class="muted">{{ a.employee.rank.short_name }}</small></td>
+          <td><span class="chip"><span class="swatch" style="background:{{ a.leave_type.color }}"></span>{{ a.leave_type.code }}</span></td>
+          <td>{{ a.start_date|date:"d-m-Y" }}</td><td>{{ a.end_date|date:"d-m-Y" }}</td>
+          <td class="num">{{ a.days|floatformat:"-1" }}</td>
+          <td>{{ a.order_no|default:"—" }}</td>
+          <td class="muted">{{ a.created_by|default:"—" }} · {{ a.created_at|date:"d-m H:i" }}</td>
+          <td><a href="{% url 'leave_detail' a.pk %}"><span class="badge badge-{{ a.status_tone }}">{{ a.get_status_display }}</span></a></td>
+        </tr>
+      {% empty %}<tr><td colspan="8"><div class="empty"><svg class="ic"><use href="#i-calendar"/></svg><h3>Abhi koi chhutti darj nahi</h3>
+        {% if perm.edit %}<a class="btn btn-primary mt" href="{% url 'leave_create' %}">Pehli chhutti darj karein</a>{% endif %}</div></td></tr>{% endfor %}
+      </tbody></table></div>
+  </div>
+</div>
+
+{% if perm.delete %}
+<div class="card mt-lg">
+  <div class="card-head"><h2><svg class="ic"><use href="#i-settings"/></svg> Hisaab-kitaab</h2></div>
+  <div class="card-body actions">
+    <a class="btn btn-ghost" href="{% url 'leave_opening' %}"><svg class="ic"><use href="#i-edit"/></svg> Opening balances</a>
+    <a class="btn btn-ghost" href="{% url 'leave_adjust' %}"><svg class="ic"><use href="#i-plus"/></svg> Balance adjustment</a>
+    {% if perm.settings %}
+    <a class="btn btn-ghost" href="{% url 'leave_types' %}"><svg class="ic"><use href="#i-settings"/></svg> Leave types &amp; rules</a>
+    <a class="btn btn-ghost" href="{% url 'leave_years' %}"><svg class="ic"><use href="#i-calendar"/></svg> Leave years / closing</a>
+    {% if "leave_approval" in features %}<a class="btn btn-ghost" href="{% url 'leave_approval_steps' %}"><svg class="ic"><use href="#i-layers"/></svg> Approval chain</a>{% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

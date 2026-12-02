@@ -1,0 +1,21 @@
+<div class="card">
+  <div class="card-head">
+    <h2><svg class="ic"><use href="#i-check"/></svg> Aaj ki shift-wise haazri</h2>
+    <a class="btn btn-ghost btn-sm" href="{% url 'attendance_home' %}">Attendance</a>
+  </div>
+  <div class="card-body">
+    <div class="bars">
+      {% for s in ctx.summary %}
+      <div class="bar-row" title="{{ s.shift.name }}: {{ s.present }} haazir / {{ s.available }} available{% if s.min %}, minimum {{ s.min }}{% endif %}">
+        <span class="bar-label"><span class="chip"><span class="swatch" style="background:{{ s.shift.color }}"></span>{{ s.shift.name }}</span></span>
+        <span class="bar-track">
+          <span class="bar-fill" style="width:{% widthratio s.present s.available|default:1 100 %}%"></span>
+          {% if s.min and s.available %}<span class="bar-target" style="left:calc({% widthratio s.min s.available 100 %}% - 1px)"></span>{% endif %}
+        </span>
+        <span class="bar-value" {% if s.short or s.present_short %}style="color:var(--critical)"{% endif %}>{{ s.present }}<small> /{{ s.available }}</small></span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="legend"><span><i style="background:var(--blue-600)"></i>Haazir</span><span><i class="tick"></i>Minimum nafri</span></div>
+  </div>
+</div>

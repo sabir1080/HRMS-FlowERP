@@ -1,0 +1,75 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'attendance_home' %}?date={{ d|date:'Y-m-d' }}">Attendance</a> /</div>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <form method="get" class="actions">
+    <input class="input" type="date" name="date" value="{{ d|date:'Y-m-d' }}" data-autosubmit style="width:auto">
+    <span class="chip" style="font-size:13px"><span class="swatch" style="background:{{ shift.color }}"></span>{{ shift.name }} {{ shift.timing }}</span>
+  </form>
+  <div class="tabs" style="margin:0">
+    {% for s in shifts %}<a class="tab{% if s == shift %} active{% endif %}" href="{% url 'roll_call' s.pk %}?date={{ d|date:'Y-m-d' }}">{{ s.name }}</a>{% endfor %}
+  </div>
+</div>
+
+<form method="post" class="card">{% csrf_token %}
+  <input type="hidden" name="date" value="{{ d|date:'Y-m-d' }}">
+  <div class="card-head">
+    <div><h2>{{ rows|length }} log is shift mein planned</h2><small class="muted">Roster ya employee ki mojooda shift ke mutabiq. Chhutti wale khud "On Leave" hain.</small></div>
+    <div class="actions">
+      <button class="btn btn-ghost btn-sm" type="button" data-mark-all="P"><svg class="ic ic-sm"><use href="#i-check"/></svg> Baqi sab Present</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-mark-all="">Saaf karein</button>
+    </div>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>#</th><th>Employee</th><th>Haazri</th><th>Time in</th><th>Remarks</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-row>
+        <td class="muted">{{ forloop.counter }}</td>
+        <td><div class="person"><span class="person-initials">{{ r.emp.name|initials }}</span><div><strong>{{ r.emp.name }}</strong>
+          <small>{{ r.emp.rank.short_name|default:r.emp.rank.name }}{% if r.emp.belt_no %} · {{ r.emp.belt_no }}{% endif %}{% if r.leave %} · <span style="color:var(--blue-700)">{{ r.leave.leave_type.code }} chhutti</span>{% endif %}{% if not r.from_roster %} · <span class="faint">roster nahi</span>{% endif %}</small></div></div></td>
+        <td>
+          <div class="seg" role="radiogroup" aria-label="{{ r.emp.name }}">
+            {% for code, label in statuses %}{% if code != "O" %}
+            <label class="seg-{{ code }}" title="{{ label }}"><input type="radio" name="s_{{ r.emp.pk }}" value="{{ code }}" {% if r.status == code %}checked{% endif %}><span>{% if code == "LV" %}Leave{% else %}{{ label }}{% endif %}</span></label>
+            {% endif %}{% endfor %}
+          </div>
+        </td>
+        <td><input class="input" type="time" name="t_{{ r.emp.pk }}" value="{{ r.mark.time_in|time:'H:i' }}" style="width:120px"></td>
+        <td><input class="input" name="r_{{ r.emp.pk }}" value="{{ r.mark.remarks|default:'' }}" placeholder="—" style="min-width:160px"></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5"><div class="empty"><svg class="ic"><use href="#i-users"/></svg><h3>Is shift mein koi planned nahi</h3><p>Roster banayein ya employees ki shift set karein.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if rows %}
+  <div class="form-actions"><span class="muted" style="margin-right:auto" data-count></span>
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Haazri save karein</button></div>
+  {% endif %}
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const rows = Array.from(document.querySelectorAll("[data-row]"));
+  const counter = document.querySelector("[data-count]");
+  function count() {
+    const c = {};
+    rows.forEach(r => { const v = r.querySelector("input[type=radio]:checked"); const k = v ? v.value : "—"; c[k] = (c[k] || 0) + 1; });
+    if (counter) counter.textContent = `Present ${(c.P||0)} · Late ${(c.L||0)} · Absent ${(c.A||0)} · Leave ${(c.LV||0)} · Duty outside ${(c.D||0)} · Baqi ${(c["—"]||0)}`;
+  }
+  document.querySelectorAll("[data-mark-all]").forEach(b => b.addEventListener("click", () => {
+    const v = b.dataset.markAll;
+    rows.forEach(r => {
+      const checked = r.querySelector("input[type=radio]:checked");
+      if (v === "") { if (checked && checked.value !== "LV") checked.checked = false; return; }
+      if (!checked) { const t = r.querySelector(`input[type=radio][value="${v}"]`); if (t) t.checked = true; }
+    });
+    count();
+  }));
+  rows.forEach(r => r.addEventListener("change", count));
+  count();
+})();
+</script>
+{% endblock %}

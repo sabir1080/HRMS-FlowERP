@@ -1,0 +1,21 @@
+{% load ui %}
+<div class="card">
+  <div class="card-head">
+    <h2><svg class="ic"><use href="#i-repeat"/></svg> Recent arrivals &amp; departures</h2>
+    <a class="btn btn-ghost btn-sm" href="{% url 'report_view' 'movement_summary' %}">Monthly summary</a>
+  </div>
+  {% if ctx.events %}
+  <ul class="timeline">
+    {% for e in ctx.events %}
+    <li>
+      <span class="when">{{ e.date|date:"d M Y" }}</span>
+      <span class="tl-icon {% if e.type == 'in' %}tl-in{% else %}tl-out{% endif %}"><svg class="ic ic-sm"><use href="#i-{% if e.type == 'in' %}arrow-in{% else %}arrow-out{% endif %}"/></svg></span>
+      <span><a class="row-link" href="{% url 'employee_detail' e.emp.pk %}">{{ e.emp.name }}</a> <span class="muted">· {{ e.emp.rank }}</span></span>
+      <span class="badge {% if e.type == 'in' %}badge-good{% endif %}">{% if e.type == 'in' %}Aamad{% else %}Rawangi{% endif %} {{ e.text }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <div class="empty"><svg class="ic"><use href="#i-repeat"/></svg><p>Abhi koi aamad ya rawangi darj nahi.</p></div>
+  {% endif %}
+</div>

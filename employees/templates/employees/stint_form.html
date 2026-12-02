@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'employee_list' %}">Employees</a> / <a href="{% url 'employee_detail' emp.pk %}">{{ emp.name }}</a> /</div>{% endblock %}
+{% block content %}
+<form method="post" class="card" style="max-width:960px" novalidate>{% csrf_token %}
+  <div class="card-head">
+    <div class="person">
+      <span class="person-initials">{{ emp.name|slice:":1" }}</span>
+      <div><strong>{{ emp.name }}</strong><small>{{ emp.rank }}{% if emp.belt_no %} · Belt {{ emp.belt_no }}{% endif %}</small></div>
+    </div>
+    {% if mode == "transfer" %}<span class="badge badge-good">Posted since {{ stint.posting_date|date:"d-m-Y" }} ({{ stint.duration }})</span>{% endif %}
+  </div>
+  {% if form.non_field_errors %}<div style="padding:16px 24px 0">{% include "partials/non_field_errors.html" %}</div>{% endif %}
+
+  {% if mode == "edit" %}
+    <div class="form-section">
+      <div class="form-section-title"><svg class="ic"><use href="#i-arrow-in"/></svg>Aamad (Posting)</div>
+      <div class="form-grid">
+        {% include "partials/field.html" with field=form.posting_date %}
+        {% include "partials/field.html" with field=form.from_unit %}
+        {% include "partials/field.html" with field=form.new_from_unit %}
+        {% include "partials/field.html" with field=form.posting_order_no %}
+        {% include "partials/field.html" with field=form.posting_order_date %}
+      </div>
+    </div>
+    <div class="form-section">
+      <div class="form-section-title"><svg class="ic"><use href="#i-arrow-out"/></svg>Rawangi (Transfer)</div>
+      <p class="muted" style="margin-top:-8px">Agar abhi posted hai to yeh hissa khali chhor dein.</p>
+      <div class="form-grid">
+        {% include "partials/field.html" with field=form.transfer_date %}
+        {% include "partials/field.html" with field=form.transfer_reason %}
+        {% include "partials/field.html" with field=form.to_unit %}
+        {% include "partials/field.html" with field=form.new_to_unit %}
+        {% include "partials/field.html" with field=form.transfer_order_no %}
+        {% include "partials/field.html" with field=form.transfer_order_date %}
+      </div>
+    </div>
+    <div class="form-section"><div class="form-grid">{% include "partials/field.html" with field=form.remarks wide=1 %}</div></div>
+  {% else %}
+    <div class="form-section">
+      <div class="form-section-title">
+        {% if mode == "posting" %}<svg class="ic"><use href="#i-arrow-in"/></svg>Police-15 par nayi posting (aamad)
+        {% else %}<svg class="ic"><use href="#i-arrow-out"/></svg>Police-15 se transfer / rawangi{% endif %}
+      </div>
+      <div class="form-grid">
+        {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+      </div>
+      {% if mode == "transfer" %}<p class="help mt">Retirement, Death, Dismissal, Resignation ya Suspension chunne par employee ka service status khud-ba-khud update ho jayega.</p>{% endif %}
+    </div>
+  {% endif %}
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'employee_detail' emp.pk %}#postings">Cancel</a>
+    <button class="btn {% if mode == 'transfer' %}btn-warn{% else %}btn-primary{% endif %}" type="submit"><svg class="ic"><use href="#i-check"/></svg>
+      {% if mode == "posting" %}Posting darj karein{% elif mode == "transfer" %}Transfer darj karein{% else %}Save{% endif %}</button>
+  </div>
+</form>
+{% endblock %}

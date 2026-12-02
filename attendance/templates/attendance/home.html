@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <form method="get" class="actions">
+    <a class="btn btn-ghost btn-icon" href="?date={{ prev|date:'Y-m-d' }}" title="Pichla din">‹</a>
+    <input class="input" type="date" name="date" value="{{ d|date:'Y-m-d' }}" data-autosubmit style="width:auto">
+    <a class="btn btn-ghost btn-icon" href="?date={{ next|date:'Y-m-d' }}" title="Agla din">›</a>
+    {% if d != today %}<a class="btn btn-ghost btn-sm" href="?">Aaj</a>{% endif %}
+    <span class="muted">{{ d|date:"l, d F Y" }}</span>
+  </form>
+  <div class="actions">
+    {% if "roster" in features %}<a class="btn btn-ghost" href="{% url 'roster_month' %}?month={{ d|date:'Y-m' }}"><svg class="ic"><use href="#i-calendar"/></svg> Roster</a>{% endif %}
+    <a class="btn btn-ghost" href="{% url 'report_view' 'att_daily' %}?on_date={{ d|date:'Y-m-d' }}"><svg class="ic"><use href="#i-print"/></svg> Report</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi tone-primary"><div class="kpi-top"><span class="kpi-label">Posted nafri</span><span class="kpi-icon"><svg class="ic"><use href="#i-users"/></svg></span></div>
+    <div class="kpi-value">{{ totals.posted }}</div><div class="kpi-hint">Rest/Off {{ totals.off }} · Chhutti {{ totals.leave }}</div></div>
+  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Haazri lag chuki</span><span class="kpi-icon"><svg class="ic"><use href="#i-check"/></svg></span></div>
+    <div class="kpi-value">{{ marked }}</div><div class="kpi-hint">records is din ke</div></div>
+  <div class="kpi {% if absentees %}tone-critical{% endif %}"><div class="kpi-top"><span class="kpi-label">Ghair-haazir</span><span class="kpi-icon"><svg class="ic"><use href="#i-alert"/></svg></span></div>
+    <div class="kpi-value">{{ absentees|length }}</div><div class="kpi-hint">Absent</div></div>
+</div>
+
+<div class="shift-board">
+  {% for s in summary %}
+  <div class="card shift-card{% if s.short or s.present_short %} short{% endif %}">
+    <div class="shift-card-head" style="--c:{{ s.shift.color }}">
+      <div><strong>{{ s.shift.name }}</strong><small>{{ s.shift.timing }}</small></div>
+      {% if s.short %}<span class="badge badge-critical">Nafri kam</span>{% elif s.present_short %}<span class="badge badge-critical">Haazri kam</span>{% else %}<span class="badge badge-good">Theek</span>{% endif %}
+    </div>
+    <div class="shift-card-body">
+      <div class="big"><span>{{ s.present }}</span><small>/ {{ s.available }} haazir</small></div>
+      <div class="meter" title="{{ s.present }} haazir, {{ s.available }} available{% if s.min %}, minimum {{ s.min }}{% endif %}">
+        <span style="width:{% widthratio s.present s.available|default:1 100 %}%;background:{{ s.shift.color }}"></span>
+        {% if s.min and s.available %}<i style="left:{% widthratio s.min s.available 100 %}%"></i>{% endif %}
+      </div>
+      <dl class="mini-stats">
+        <div><dt>Planned</dt><dd>{{ s.planned }}</dd></div>
+        <div><dt>Chhutti</dt><dd>{{ s.leave }}</dd></div>
+        <div><dt>Minimum</dt><dd>{{ s.min|default:"—" }}</dd></div>
+        <div><dt>Late</dt><dd>{{ s.late }}</dd></div>
+        <div><dt>Absent</dt><dd {% if s.absent %}style="color:var(--critical)"{% endif %}>{{ s.absent }}</dd></div>
+        <div><dt>Baqi</dt><dd>{{ s.unmarked }}</dd></div>
+      </dl>
+    </div>
+    {% if perm.edit %}<a class="btn {% if s.unmarked %}btn-primary{% else %}btn-ghost{% endif %} shift-card-btn" href="{% url 'roll_call' s.shift.pk %}?date={{ d|date:'Y-m-d' }}"><svg class="ic"><use href="#i-check"/></svg> {% if s.marked %}Roll call dekhein / badlein{% else %}Roll call lagayein{% endif %}</a>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+{% if absentees %}
+<div class="card mt-lg">
+  <div class="card-head"><h2><svg class="ic"><use href="#i-alert"/></svg> Ghair-haazir</h2><a class="btn btn-ghost btn-sm" href="{% url 'report_view' 'att_absentees' %}">Absentee report</a></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Employee</th><th>Rank</th><th>Shift</th><th>Mobile</th><th>Remarks</th></tr></thead>
+    <tbody>{% for a in absentees %}<tr><td><a class="row-link" href="{% url 'employee_detail' a.employee.pk %}">{{ a.employee.name }}</a></td><td>{{ a.employee.rank.name }}</td><td>{{ a.shift|default:"—" }}</td><td>{{ a.employee.mobile|default:"—" }}</td><td>{{ a.remarks|default:"—" }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

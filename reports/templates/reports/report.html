@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load ui %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'report_index' %}">Reports</a> / {{ rep.group }}</div>{% endblock %}
+{% block content %}
+<div class="print-header">
+  <div><h1>{{ site.org_name }}: {{ rep.title }}</h1><small>{{ result.subtitle }}</small></div>
+  <small>Printed {{ generated|date:"d-m-Y H:i" }}</small>
+</div>
+
+<div class="page-head no-print">
+  <p>{{ rep.description }}{% if result.subtitle %} · <strong>{{ result.subtitle }}</strong>{% endif %}</p>
+  <div class="actions">
+    {% if "excel_export" in features %}<a class="btn btn-ghost" href="?{% if querystring %}{{ querystring }}&{% endif %}export=xlsx"><svg class="ic"><use href="#i-download"/></svg> Excel</a>{% endif %}
+    {% if "print_view" in features %}<button class="btn btn-ghost" type="button" data-print><svg class="ic"><use href="#i-print"/></svg> Print / PDF</button>{% endif %}
+  </div>
+</div>
+
+<div class="card">
+  {% if form.fields %}
+  <form class="filters" method="get">
+    {% for field in form %}
+      <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+    {% endfor %}
+    <button class="btn btn-dark" type="submit"><svg class="ic"><use href="#i-filter"/></svg> Apply</button>
+  </form>
+  {% endif %}
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr>{% for c in result.columns %}<th{% if forloop.counter0 in result.numeric_cols %} class="num"{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in result.rows %}
+        <tr>{% for v in row %}<td{% if forloop.counter0 in result.numeric_cols %} class="num"{% endif %}>{{ v|cell }}</td>{% endfor %}</tr>
+      {% empty %}
+        <tr><td colspan="{{ result.columns|length }}"><div class="empty"><svg class="ic"><use href="#i-file"/></svg><h3>Koi record nahi</h3><p>Is filter ke mutabiq kuch nahi mila. Dates ya filters badal kar dekhein.</p></div></td></tr>
+      {% endfor %}
+      </tbody>
+      {% if result.total_row and result.rows %}
+      <tfoot><tr>{% for v in result.total_row %}<td{% if forloop.counter0 in result.numeric_cols %} class="num"{% endif %}>{{ v }}</td>{% endfor %}</tr></tfoot>
+      {% endif %}
+    </table>
+  </div>
+  {% if result.note %}<div class="report-summary muted" style="font-size:12.5px">{{ result.note }}</div>{% endif %}
+  {% if result.summary %}
+  <div class="report-summary">
+    {% for label, value in result.summary %}<span class="chip">{{ label }}: <strong>{{ value }}</strong></span>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+<p class="muted mt" style="font-size:12px">{{ site.report_footer }} · {{ generated|date:"d-m-Y H:i" }} · {{ user.display_name }}</p>
+{% endblock %}

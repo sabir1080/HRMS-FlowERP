@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="card" style="max-width:640px">{% csrf_token %}
+  <div class="card-body">
+    <div class="alert alert-warning"><svg class="ic"><use href="#i-alert"/></svg>
+      <div><strong>{{ app.employee.name }}</strong>: {{ app.leave_type.name }}, {{ app.start_date|date:"d-m-Y" }} se {{ app.end_date|date:"d-m-Y" }} ({{ app.days|floatformat:"-1" }} din).<br>
+      Cancel karne par yeh din balance mein wapas aa jayenge. Record mehfooz rahega aur "Cancelled" dikhega.</div>
+    </div>
+    {% include "partials/non_field_errors.html" %}
+    {% include "partials/field.html" with field=form.cancel_reason %}
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'leave_list' %}">Wapas</a>
+    <button class="btn btn-danger" type="submit"><svg class="ic"><use href="#i-x"/></svg> Chhutti cancel karein</button>
+  </div>
+</form>
+{% endblock %}

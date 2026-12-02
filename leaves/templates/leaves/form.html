@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'leave_home' %}">Leave</a> /</div>{% endblock %}
+{% block content %}
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 320px;align-items:start">
+<form method="post" enctype="multipart/form-data" class="card" novalidate>{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.GET.next }}">
+  {% if form.non_field_errors %}<div style="padding:16px 24px 0">{% include "partials/non_field_errors.html" %}</div>{% endif %}
+  {% if form.submit_as %}
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-check"/></svg>{{ form.submit_as.label }}</div>
+    <div class="radio-cards">{% for r in form.submit_as %}<label>{{ r.tag }} {{ r.choice_label }}</label>{% endfor %}</div>
+  </div>
+  {% endif %}
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-user"/></svg>Employee aur chhutti</div>
+    <div class="form-grid cols-2">
+      <div class="field span-2{% if form.employee.errors %} has-error{% endif %}">
+        <label for="id_employee">Employee<span class="req">*</span></label>
+        {% if not object %}<input type="search" class="input" placeholder="Naam ya belt no. likh kar dhoondein…" data-filter-select="#id_employee" style="margin-bottom:6px">{% endif %}
+        {{ form.employee }}
+        {% for e in form.employee.errors %}<small class="error">{{ e }}</small>{% endfor %}
+      </div>
+      {% include "partials/field.html" with field=form.leave_type %}
+      {% include "partials/field.html" with field=form.half_day %}
+      {% include "partials/field.html" with field=form.start_date %}
+      {% include "partials/field.html" with field=form.end_date %}
+      <div class="field span-2"><div class="alert alert-info" style="margin:0" data-days-info hidden></div></div>
+      {% include "partials/field.html" with field=form.reason wide=1 %}
+    </div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-note"/></svg>Sanction order</div>
+    <div class="form-grid">
+      {% include "partials/field.html" with field=form.order_no %}
+      {% include "partials/field.html" with field=form.order_date %}
+      {% include "partials/field.html" with field=form.sanctioned_by %}
+      {% include "partials/field.html" with field=form.address_during_leave wide=1 %}
+      {% if "leave_certificate" in features %}
+      <div class="field{% if form.certificate.errors %} has-error{% endif %}">
+        <label for="id_certificate">{{ form.certificate.label }}</label>
+        {% if object.certificate %}<small><a href="{{ object.certificate.url }}" target="_blank">Mojooda file dekhein</a></small>{% endif %}
+        <input type="file" name="certificate" id="id_certificate" class="input file" accept="image/*,.pdf">
+        <small class="help" data-cert-hint hidden>Is leave type ke liye certificate zaroori hai.</small>
+      </div>
+      {% endif %}
+      {% include "partials/field.html" with field=form.remarks wide=1 %}
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% if request.GET.next %}{{ request.GET.next }}{% else %}{% url 'leave_list' %}{% endif %}">Cancel</a>
+    {% if not object %}<button class="btn btn-ghost" type="submit" name="save_add" value="1">Save &amp; agli entry</button>{% endif %}
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+  </div>
+</form>
+
+<aside class="card" style="position:sticky;top:90px">
+  <div class="card-head"><h2><svg class="ic"><use href="#i-grid"/></svg> Balance</h2></div>
+  <div class="card-body" data-balance-panel>
+    <p class="muted" data-balance-empty>Employee chunein to us ka leave balance yahan nazar aayega.</p>
+    <div class="bars" data-balance-list></div>
+    <p class="muted mt" style="font-size:12px" data-balance-last></p>
+  </div>
+  <div class="card-body" style="border-top:1px solid var(--border)">
+    <small class="muted"><strong>Qawaid</strong></small>
+    <ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--text-2)">
+      {% for t in types %}<li><strong>{{ t.code }}</strong>: {{ t.rule_summary }}</li>{% endfor %}
+    </ul>
+  </div>
+</aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const types = { {% for t in types %}"{{ t.pk }}": {max: {{ t.max_per_application|default_if_none:"null" }}, cert: {{ t.requires_certificate|yesno:"true,false" }}, half: {{ t.allow_half_day|yesno:"true,false" }}, neg: {{ t.allow_negative|yesno:"true,false" }} },{% endfor %} };
+  const $ = s => document.querySelector(s);
+  const emp = $("#id_employee"), lt = $("#id_leave_type"), from = $("#id_start_date"), to = $("#id_end_date"), half = $("#id_half_day");
+  const info = $("[data-days-info]"), list = $("[data-balance-list]"), emptyMsg = $("[data-balance-empty]"), lastEl = $("[data-balance-last]");
+  let balances = {};
+
+  // Searchable employee select
+  const search = $("[data-filter-select]");
+  if (search) {
+    const opts = Array.from(emp.options);
+    search.addEventListener("input", () => {
+      const q = search.value.toLowerCase().trim();
+      let first = null;
+      opts.forEach(o => { const show = !o.value || o.text.toLowerCase().includes(q); o.hidden = !show; if (show && o.value && !first) first = o; });
+      if (q && first) { emp.value = first.value; emp.dispatchEvent(new Event("change")); }
+    });
+  }
+
+  function loadBalance() {
+    if (!emp.value) return;
+    fetch("{% url 'leave_balance_api' %}?employee=" + encodeURIComponent(emp.value))
+      .then(r => r.json()).then(d => {
+        balances = {}; list.innerHTML = ""; emptyMsg.hidden = true;
+        d.balances.forEach(b => {
+          balances[b.id] = b.balance;
+          const row = document.createElement("div");
+          row.className = "bar-row"; row.style.gridTemplateColumns = "1fr auto";
+          row.innerHTML = `<span class="bar-label"><span class="chip"><span class="swatch" style="background:${b.color}"></span>${b.code}</span> ${b.name}</span>
+                           <span class="bar-value" style="${b.balance < 0 ? 'color:var(--critical)' : ''}">${b.balance} <small>din</small></span>`;
+          list.appendChild(row);
+        });
+        lastEl.textContent = d.last ? "Aakhri chhutti: " + d.last : "";
+        update();
+      });
+  }
+
+  function update() {
+    const t = types[lt.value];
+    const certHint = $("[data-cert-hint]"); if (certHint) certHint.hidden = !(t && t.cert);
+    half.closest(".field").style.display = (t && t.half) ? "" : "none";
+    if (!from.value) { info.hidden = true; return; }
+    if (half.checked) to.value = from.value;
+    if (!to.value) to.value = from.value;
+    const d1 = new Date(from.value), d2 = new Date(to.value);
+    let days = Math.round((d2 - d1) / 86400000) + 1;
+    if (half.checked) days = 0.5;
+    if (days <= 0) { info.hidden = false; info.className = "alert alert-error"; info.textContent = "'To' date 'From' se pehle hai."; return; }
+    const ret = new Date(d2.getTime() + 86400000);
+    let msg = `${days} din ki chhutti · duty par wapsi ${ret.toLocaleDateString("en-GB")}`;
+    let cls = "alert alert-info";
+    if (t && t.max && days > t.max) { msg += ` · Had ${t.max} din se zyada!`; cls = "alert alert-error"; }
+    if (t && lt.value in balances) {
+      const after = balances[lt.value] - days;
+      msg += ` · Baqi balance ${after}`;
+      if (after < 0) { cls = t.neg ? "alert alert-warning" : "alert alert-error"; msg += t.neg ? " (manfi, warning)" : " (balance kaafi nahi)"; }
+    }
+    info.hidden = false; info.className = cls; info.textContent = msg;
+  }
+
+  emp.addEventListener("change", loadBalance);
+  [lt, from, to, half].forEach(el => el && el.addEventListener("change", update));
+  loadBalance(); update();
+})();
+</script>
+{% endblock %}

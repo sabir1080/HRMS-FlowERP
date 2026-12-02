@@ -1,0 +1,191 @@
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+
+from core import audit
+from core.exports import xlsx_response
+from core.features import feature_required, is_enabled, request_features
+from core.permissions import action_required
+from core.registry import PROFILE_TABS
+
+from .forms import EmployeeFilterForm, EmployeeForm, PostingForm, StintEditForm, TransferForm
+from .models import Employee, PostingStint
+
+
+def _filtered_employees(request):
+    form = EmployeeFilterForm(request.GET or None, initial={"posting": "posted"})
+    qs = Employee.objects.with_posting().select_related("rank", "shift")
+    data = form.cleaned_data if form.is_valid() else {}
+    posting = data.get("posting") or "posted"
+    if posting == "posted":
+        qs = qs.filter(is_posted=True)
+    elif posting == "transferred":
+        qs = qs.filter(is_posted=False)
+    if data.get("q"):
+        q = data["q"].strip()
+        digits = "".join(ch for ch in q if ch.isdigit())
+        cond = Q(name__icontains=q) | Q(father_name__icontains=q) | Q(belt_no__iexact=q) | \
+            Q(personnel_no__iexact=q) | Q(cnic__icontains=q)
+        if len(digits) >= 4:
+            cond |= Q(mobile__contains=digits[-7:]) | Q(cnic__contains=digits) | Q(alternate_mobile__contains=digits[-7:])
+        qs = qs.filter(cond)
+    for field in ("rank", "shift", "service_status"):
+        if data.get(field):
+            qs = qs.filter(**{field: data[field]})
+    return form, qs.order_by("rank__order", "name")
+
+
+@action_required("view")
+@feature_required("employees")
+def employee_list(request):
+    form, qs = _filtered_employees(request)
+    if request.GET.get("export") == "xlsx" and is_enabled("excel_export", request):
+        rows = [[i, e.belt_no, e.rank.name, e.name, e.father_name, e.cnic, e.mobile, e.shift or "",
+                 e.current_posting_date, e.get_service_status_display()]
+                for i, e in enumerate(qs, 1)]
+        audit.log("export", None, description=f"Employee list exported ({len(rows)} rows)")
+        return xlsx_response("Employee List", ["#", "Belt No", "Rank", "Name", "Father Name", "CNIC", "Mobile",
+                                               "Shift", "Posted Since", "Status"], rows)
+    page = Paginator(qs, 25).get_page(request.GET.get("page"))
+    params = request.GET.copy()
+    params.pop("page", None)
+    return render(request, "employees/list.html", {
+        "form": form, "page_obj": page, "total": page.paginator.count, "querystring": params.urlencode(),
+        "page_title": "Employees",
+    })
+
+
+@action_required("view")
+@feature_required("employees")
+def employee_detail(request, pk):
+    emp = get_object_or_404(Employee.objects.select_related("rank", "shift", "created_by", "updated_by"), pk=pk)
+    stints = emp.stints.select_related("from_unit", "to_unit").order_by("-posting_date")
+    enabled = request_features(request)
+    module_tabs = []
+    for tab in PROFILE_TABS:
+        if tab.key in enabled:
+            ctx = tab.func(request, emp) or {}
+            module_tabs.append({"id": tab.tab_id, "label": tab.label, "icon": tab.icon,
+                                "template": tab.template, "ctx": ctx, "count": ctx.get("count")})
+    return render(request, "employees/detail.html", {
+        "emp": emp, "stints": stints, "current": emp.current_stint,
+        "contact_history": emp.contact_history.select_related("changed_by")[:20],
+        "module_tabs": module_tabs, "page_title": emp.name,
+    })
+
+
+@action_required("edit")
+@feature_required("employees")
+def employee_create(request):
+    form = EmployeeForm(request.POST or None, request.FILES or None)
+    posting_form = PostingForm(request.POST or None, prefix="post")
+    if request.method == "POST" and all([form.is_valid(), posting_form.is_valid()]):
+        with transaction.atomic():
+            emp = form.save()
+            stint = posting_form.save(commit=False)
+            stint.employee = emp
+            stint.full_clean()
+            stint.save()
+        messages.success(request, f"'{emp.name}' ka record ban gaya aur Police-15 par posting darj ho gayi.")
+        if "save_add" in request.POST:
+            return redirect("employee_create")
+        return redirect("employee_detail", pk=emp.pk)
+    return render(request, "employees/form.html", {
+        "form": form, "posting_form": posting_form, "page_title": "New Employee",
+    })
+
+
+@action_required("edit")
+@feature_required("employees")
+def employee_update(request, pk):
+    emp = get_object_or_404(Employee, pk=pk)
+    form = EmployeeForm(request.POST or None, request.FILES or None, instance=emp)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Record update ho gaya.")
+        return redirect("employee_detail", pk=emp.pk)
+    return render(request, "employees/form.html", {"form": form, "emp": emp, "page_title": f"Edit — {emp.name}"})
+
+
+@action_required("delete")
+@feature_required("employees")
+def employee_delete(request, pk):
+    emp = get_object_or_404(Employee, pk=pk)
+    if request.method == "POST":
+        if request.POST.get("confirm_cnic", "").strip() != emp.cnic:
+            messages.error(request, "Tasdeeq ke liye sahi CNIC likhein.")
+        else:
+            name = emp.name
+            emp.delete()
+            messages.success(request, f"'{name}' ka record delete kar diya gaya.")
+            return redirect("employee_list")
+    return render(request, "employees/confirm_delete.html", {"emp": emp, "page_title": "Delete Employee"})
+
+
+# ------------------------------------------------------------------ Postings / transfers
+@action_required("edit")
+@feature_required("employees", "postings")
+def stint_create(request, pk):
+    emp = get_object_or_404(Employee, pk=pk)
+    if emp.current_stint:
+        messages.warning(request, "Yeh employee pehle se posted hai. Nayi posting se pehle transfer darj karein.")
+        return redirect("employee_detail", pk=emp.pk)
+    form = PostingForm(request.POST or None, instance=PostingStint(employee=emp))
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        if emp.service_status == Employee.ServiceStatus.SUSPENDED:
+            emp.service_status = Employee.ServiceStatus.ACTIVE
+            emp.save()
+        messages.success(request, f"'{emp.name}' ki Police-15 par nayi posting darj ho gayi.")
+        return redirect("employee_detail", pk=emp.pk)
+    return render(request, "employees/stint_form.html", {
+        "form": form, "emp": emp, "mode": "posting", "page_title": "New Posting (Aamad)"})
+
+
+@action_required("edit")
+@feature_required("employees", "postings")
+def stint_transfer(request, pk):
+    emp = get_object_or_404(Employee, pk=pk)
+    stint = emp.current_stint
+    if not stint:
+        messages.warning(request, "Is employee ki koi khuli posting nahi hai.")
+        return redirect("employee_detail", pk=emp.pk)
+    form = TransferForm(request.POST or None, instance=stint)
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            stint = form.save()
+            new_status = PostingStint.REASON_TO_STATUS.get(stint.transfer_reason)
+            if new_status and emp.service_status != new_status:
+                emp.service_status = new_status
+                emp.save()
+        messages.success(request, f"'{emp.name}' ka transfer / rawangi darj ho gayi.")
+        return redirect("employee_detail", pk=emp.pk)
+    return render(request, "employees/stint_form.html", {
+        "form": form, "emp": emp, "stint": stint, "mode": "transfer", "page_title": "Transfer (Rawangi)"})
+
+
+@action_required("edit")
+@feature_required("employees", "postings")
+def stint_edit(request, pk):
+    stint = get_object_or_404(PostingStint.objects.select_related("employee"), pk=pk)
+    form = StintEditForm(request.POST or None, instance=stint)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Posting record theek kar diya gaya.")
+        return redirect("employee_detail", pk=stint.employee_id)
+    return render(request, "employees/stint_form.html", {
+        "form": form, "emp": stint.employee, "stint": stint, "mode": "edit", "page_title": "Edit Posting Record"})
+
+
+@action_required("delete")
+@feature_required("employees", "postings")
+def stint_delete(request, pk):
+    stint = get_object_or_404(PostingStint, pk=pk)
+    if request.method == "POST":
+        emp_id = stint.employee_id
+        stint.delete()
+        messages.success(request, "Posting record delete kar diya gaya.")
+        return redirect("employee_detail", pk=emp_id)
+    return redirect("employee_detail", pk=stint.employee_id)

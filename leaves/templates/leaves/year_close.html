@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'leave_years' %}">Leave Years</a> /</div>{% endblock %}
+{% block content %}
+{% if not can_close %}
+<div class="alert alert-warning"><svg class="ic"><use href="#i-info"/></svg>
+  <div>{% if year.is_open %}{{ year }} abhi khatam nahi hua ({{ year.end_date|date:"d-m-Y" }}). Neeche sirf <strong>andaza</strong> hai ke closing par kya hoga.{% else %}Yeh saal pehle hi band ho chuka hai.{% endif %}</div>
+</div>
+{% endif %}
+<div class="kpis">
+  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Kul lapse hone wale din</span><span class="kpi-icon" style="background:var(--warning-bg);color:var(--warning)"><svg class="ic"><use href="#i-x"/></svg></span></div><div class="kpi-value">{{ totals.lapse|floatformat:"-1" }}</div></div>
+  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Agle saal jane wale din</span><span class="kpi-icon" style="background:var(--good-bg);color:var(--good)"><svg class="ic"><use href="#i-arrow-out"/></svg></span></div><div class="kpi-value">{{ totals.carry|floatformat:"-1" }}</div></div>
+</div>
+<div class="card">
+  <div class="card-head"><h2>Closing preview: {{ year }}</h2></div>
+  <div class="table-wrap"><table class="table table-compact">
+    <thead><tr><th>Employee</th><th>Rank</th><th>Type</th><th class="num">Balance</th><th class="num">Lapse</th><th class="num">Carry forward</th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr><td>{{ r.employee.name }}</td><td>{{ r.employee.rank.short_name|default:r.employee.rank.name }}</td>
+        <td><span class="chip"><span class="swatch" style="background:{{ r.leave_type.color }}"></span>{{ r.leave_type.code }}</span></td>
+        <td class="num">{{ r.balance|floatformat:"-1" }}</td>
+        <td class="num" {% if r.lapse %}style="color:var(--serious);font-weight:600"{% endif %}>{{ r.lapse|floatformat:"-1" }}</td>
+        <td class="num">{{ r.carry|floatformat:"-1" }}</td></tr>
+    {% empty %}<tr><td colspan="6"><div class="empty"><p>Koi balance nahi.</p></div></td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if can_close %}
+  <form method="post" class="form-actions" style="justify-content:space-between;align-items:center">{% csrf_token %}
+    <span>Tasdeeq ke liye saal likhein: <strong>{{ year.year }}</strong> &nbsp;<input class="input" name="confirm" style="width:110px;display:inline-block" autocomplete="off"></span>
+    <button class="btn btn-danger" type="submit"><svg class="ic"><use href="#i-lock"/></svg> {{ year.year }} band karein</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

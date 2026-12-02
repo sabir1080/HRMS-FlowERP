@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="card" style="max-width:620px">{% csrf_token %}
+  <div class="card-body">
+    <div class="alert alert-error"><svg class="ic"><use href="#i-alert"/></svg>
+      <div><strong>{{ emp.name }} ({{ emp.rank }})</strong> ka poora record, tamam postings aur mobile history hamesha ke liye delete ho jayegi. Yeh wapas nahi ho sakta.<br>
+      Transfer ho chuke employee ka record delete na karein. Us ka record history ke liye zaroori hai.</div>
+    </div>
+    <div class="field">
+      <label for="confirm_cnic">Tasdeeq ke liye employee ka CNIC likhein: <span class="mono">{{ emp.cnic }}</span></label>
+      <input class="input" id="confirm_cnic" name="confirm_cnic" autocomplete="off" required>
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'employee_detail' emp.pk %}">Cancel</a>
+    <button class="btn btn-danger" type="submit"><svg class="ic"><use href="#i-trash"/></svg> Delete permanently</button>
+  </div>
+</form>
+{% endblock %}

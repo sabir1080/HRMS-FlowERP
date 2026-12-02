@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2 style="font-size:22px">Assalam-o-Alaikum, {{ user.display_name }}</h2>
+    <p>{{ today|date:"l, d F Y" }} · {{ site.org_name }} ka mukhtasar jaiza</p>
+  </div>
+  <div class="actions">
+    {% if perm.edit and "employees" in features %}
+      <a class="btn btn-primary" href="{% url 'employee_create' %}"><svg class="ic"><use href="#i-plus"/></svg> New Employee</a>
+    {% endif %}
+    <a class="btn btn-ghost" href="{% url 'report_index' %}"><svg class="ic"><use href="#i-chart"/></svg> Reports</a>
+  </div>
+</div>
+
+{% if kpis %}
+<div class="kpis">
+  {% for k in kpis %}
+  <a class="kpi tone-{{ k.tone|default:'neutral' }}" href="{{ k.url|default:'#' }}">
+    <div class="kpi-top">
+      <span class="kpi-label">{{ k.label }}</span>
+      <span class="kpi-icon"><svg class="ic"><use href="#i-{{ k.icon }}"/></svg></span>
+    </div>
+    <div class="kpi-value">{{ k.value }}</div>
+    {% if k.hint %}<div class="kpi-hint">{{ k.hint }}</div>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="grid grid-2">
+  {% for p in panels %}
+    <div class="{% if p.width == 'full' %}span-2{% endif %}">
+      {% include p.template with ctx=p.context %}
+    </div>
+  {% empty %}
+    <div class="card span-2"><div class="empty">
+      <svg class="ic"><use href="#i-grid"/></svg>
+      <h3>Dashboard khali hai</h3>
+      <p>Koi module on nahi hai. Super Admin Feature Control se modules on kar sakte hain.</p>
+    </div></div>
+  {% endfor %}
+</div>
+{% endblock %}

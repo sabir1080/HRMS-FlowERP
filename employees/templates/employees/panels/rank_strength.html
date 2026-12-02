@@ -1,0 +1,25 @@
+<div class="card" style="height:100%">
+  <div class="card-head">
+    <h2><svg class="ic"><use href="#i-badge"/></svg> Rank-wise strength</h2>
+    <a class="btn btn-ghost btn-sm" href="{% url 'report_view' 'strength_current' %}">Detail</a>
+  </div>
+  <div class="card-body">
+    {% if ctx.rows %}
+    <div class="bars" role="list">
+      {% for r in ctx.rows %}
+      <div class="bar-row" role="listitem" title="{{ r.name }}: {{ r.posted }} posted{% if r.sanctioned_strength %} / {{ r.sanctioned_strength }} sanctioned{% endif %}">
+        <span class="bar-label">{{ r.name }}</span>
+        <span class="bar-track">
+          <span class="bar-fill" style="width:{{ r.pct }}%"></span>
+          {% if r.sanc_pct is not None %}<span class="bar-target" style="left:calc({{ r.sanc_pct }}% - 1px)"></span>{% endif %}
+        </span>
+        <span class="bar-value">{{ r.posted }}{% if r.sanctioned_strength %}<small> /{{ r.sanctioned_strength }}</small>{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="legend"><span><i style="background:var(--blue-600)"></i>Posted</span><span><i class="tick"></i>Sanctioned</span></div>
+    {% else %}
+      <div class="empty"><svg class="ic"><use href="#i-users"/></svg><p>Abhi koi employee posted nahi.</p></div>
+    {% endif %}
+  </div>
+</div>
