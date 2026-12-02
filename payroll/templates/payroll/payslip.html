@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% load humanize %}
+{% block breadcrumbs %}{% if perm.view or editable %}<div class="crumbs"><a href="{% url 'payroll_run' slip.run.pk %}">Payroll {{ slip.run.month|date:"F Y" }}</a> /</div>{% endif %}{% endblock %}
+{% block heading %}Payslip{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <p>{% if slip.run.is_final %}<span class="badge badge-good">Finalized</span>{% else %}<span class="badge badge-warning">Draft</span>{% endif %}</p>
+  <div class="actions">{% if "print_view" in features %}<button class="btn btn-primary" type="button" data-print><svg class="ic"><use href="#i-print"/></svg> Print</button>{% endif %}</div>
+</div>
+
+<div class="card payslip">
+  <div class="card-head" style="display:block;text-align:center">
+    <h2 style="justify-content:center">{{ site.org_name }}</h2>
+    <div class="muted">Pay Slip for the month of <strong>{{ slip.run.month|date:"F Y" }}</strong>{% if not slip.run.is_final %} (DRAFT){% endif %}</div>
+  </div>
+  <div class="card-body">
+    <div class="payslip-info">
+      <div><small>Name</small><strong>{{ slip.employee.name }}</strong></div>
+      <div><small>Rank / BPS</small><strong>{{ slip.rank_name }}{% if slip.bps %} · BPS-{{ slip.bps }}{% endif %}</strong></div>
+      <div><small>Belt / Personnel no.</small><strong>{{ slip.employee.belt_no|default:"—" }}{% if slip.employee.personnel_no %} / {{ slip.employee.personnel_no }}{% endif %}</strong></div>
+      <div><small>CNIC</small><strong>{{ slip.employee.cnic }}</strong></div>
+      <div><small>Basic pay (scale)</small><strong>Rs {{ slip.basic_pay|intcomma }}</strong></div>
+      <div><small>Payable days</small><strong>{{ slip.payable_days|floatformat:"-1" }} / {{ slip.days_in_month }}</strong>
+        {% if slip.unpaid_leave_days or slip.absent_days or slip.posted_days < slip.days_in_month %}<small class="muted">Posted {{ slip.posted_days }}{% if slip.unpaid_leave_days %}, LWP {{ slip.unpaid_leave_days|floatformat:"-1" }}{% endif %}{% if slip.absent_days %}, absent {{ slip.absent_days }}{% endif %}</small>{% endif %}</div>
+      <div><small>Payment</small><strong>{% if slip.payment_mode == "bank" %}{{ slip.bank_name }} {{ slip.account_no }}{% else %}Cash / cheque{% endif %}</strong></div>
+      {% if slip.employee.pay.gpf_no %}<div><small>GPF no.</small><strong>{{ slip.employee.pay.gpf_no }}</strong></div>{% endif %}
+    </div>
+
+    <div class="grid grid-2" style="margin-top:18px">
+      <table class="table table-compact">
+        <thead><tr><th>Aamdani (Allowances)</th><th class="num">Rs</th></tr></thead>
+        <tbody>{% for ln in slip.allowances %}<tr><td>{{ ln.name }}{% if ln.manual %} <span class="badge plain">manual</span>{% if editable %}<form method="post" action="{% url 'payslip_line' slip.pk %}" style="display:inline" class="no-print">{% csrf_token %}<input type="hidden" name="delete" value="{{ ln.pk }}"><button class="btn btn-ghost btn-sm" title="Hatayein"><svg class="ic ic-sm"><use href="#i-x"/></svg></button></form>{% endif %}{% endif %}</td><td class="num">{{ ln.amount|intcomma }}</td></tr>{% endfor %}</tbody>
+        <tfoot><tr><th>Gross</th><th class="num">{{ slip.gross|intcomma }}</th></tr></tfoot>
+      </table>
+      <table class="table table-compact">
+        <thead><tr><th>Katauti (Deductions)</th><th class="num">Rs</th></tr></thead>
+        <tbody>{% for ln in slip.deductions %}<tr><td>{{ ln.name }}{% if ln.manual %} <span class="badge plain">manual</span>{% if editable %}<form method="post" action="{% url 'payslip_line' slip.pk %}" style="display:inline" class="no-print">{% csrf_token %}<input type="hidden" name="delete" value="{{ ln.pk }}"><button class="btn btn-ghost btn-sm" title="Hatayein"><svg class="ic ic-sm"><use href="#i-x"/></svg></button></form>{% endif %}{% endif %}</td><td class="num">{{ ln.amount|intcomma }}</td></tr>
+          {% empty %}<tr><td colspan="2" class="muted">Koi katauti nahi</td></tr>{% endfor %}</tbody>
+        <tfoot><tr><th>Total deductions</th><th class="num">{{ slip.total_deductions|intcomma }}</th></tr></tfoot>
+      </table>
+    </div>
+    <div class="payslip-net"><span>Net tankhwah</span><strong>Rs {{ slip.net|intcomma }}</strong></div>
+    {% if setting.payslip_note %}<p class="muted" style="margin-top:10px;font-size:12px">{{ setting.payslip_note }}</p>{% endif %}
+  </div>
+</div>
+
+{% if editable %}
+<form method="post" action="{% url 'payslip_line' slip.pk %}" class="card no-print" style="margin-top:20px">{% csrf_token %}
+  <div class="card-head"><h2><svg class="ic"><use href="#i-plus"/></svg> Is mahine ki ek-martaba entry (arrears, recovery…)</h2></div>
+  <div class="form-section"><div class="form-grid cols-4">
+    {% include "partials/field.html" with field=form.kind %}
+    {% include "partials/field.html" with field=form.name wide=1 %}
+    {% include "partials/field.html" with field=form.amount %}
+  </div></div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-plus"/></svg> Shamil karein</button></div>
+</form>
+{% endif %}
+{% endblock %}

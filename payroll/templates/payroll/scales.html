@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% load humanize %}
+{% block content %}
+<div class="alert alert-warning"><svg class="ic"><use href="#i-info"/></svg>
+  <div>Basic Pay Scales (minimum - increment - maximum) Govt ke <strong>latest Revised Pay Scales notification</strong> se darj karein. In se naye employee ki shuru ki basic pay, stage aur annual increment khud nikalte hain.</div></div>
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 360px;align-items:start">
+  <div class="card">
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>BPS</th><th class="num">Minimum</th><th class="num">Increment</th><th class="num">Maximum</th><th class="num">Stages</th><th></th></tr></thead>
+      <tbody>{% for s in scales %}
+        <tr><td><strong>BPS-{{ s.bps }}</strong></td><td class="num">{{ s.minimum|intcomma }}</td><td class="num">{{ s.increment|intcomma }}</td><td class="num">{{ s.maximum|intcomma }}</td><td class="num">{{ s.stages }}</td>
+          <td class="right"><div class="actions" style="justify-content:flex-end"><a class="btn btn-ghost btn-sm" href="?edit={{ s.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a>
+            <form method="post" data-confirm="BPS-{{ s.bps }} hatayein?">{% csrf_token %}<input type="hidden" name="delete" value="{{ s.pk }}"><button class="btn btn-ghost btn-sm"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form></div></td></tr>
+      {% empty %}<tr><td colspan="6"><div class="empty"><svg class="ic"><use href="#i-layers"/></svg><h3>Koi pay scale nahi</h3><p>Daayein taraf se BPS darj karein.</p></div></td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  <form method="post" class="card" style="position:sticky;top:90px">{% csrf_token %}
+    <div class="card-head"><h2>{% if edit %}Edit: BPS-{{ edit.bps }}{% else %}Naya pay scale{% endif %}</h2></div>
+    <div class="card-body" style="display:grid;gap:14px">
+      {% include "partials/non_field_errors.html" %}
+      {% for field in form %}{% include "partials/field.html" %}{% endfor %}
+    </div>
+    <div class="form-actions">{% if edit %}<a class="btn btn-ghost" href="{% url 'pay_scales' %}">Cancel</a>{% endif %}
+      <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button></div>
+  </form>
+</div>
+{% endblock %}

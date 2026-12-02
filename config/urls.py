@@ -11,6 +11,7 @@ urlpatterns = [
     path("reports/", include("reports.urls")),
     path("leave/", include("leaves.urls")),
     path("attendance/", include("attendance.urls")),
+    path("payroll/", include("payroll.urls")),
     re_path(r"^media/(?P<path>.+)$", core_views.protected_media, name="protected_media"),
 ]
 

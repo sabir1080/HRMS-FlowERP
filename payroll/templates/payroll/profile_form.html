@@ -1,0 +1,57 @@
+{% extends "base.html" %}{% load humanize %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'pay_profiles' %}">Pay Profiles</a> /</div>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div class="person">
+    <span class="person-initials" style="width:48px;height:48px;font-size:16px">{{ emp.name|slice:":1" }}</span>
+    <div><a class="row-link" style="font-size:18px" href="{% url 'employee_detail' emp.pk %}">{{ emp.name }}</a>
+      <small>{{ emp.rank.name }}{% if emp.effective_bps %} · BPS-{{ emp.effective_bps }}{% endif %}{% if emp.belt_no %} · Belt {{ emp.belt_no }}{% endif %}</small></div>
+  </div>
+</div>
+{% if scale %}<div class="alert alert-info"><svg class="ic"><use href="#i-info"/></svg><div>BPS-{{ scale.bps }} scale: <strong>{{ scale.minimum|intcomma }} - {{ scale.increment|intcomma }} - {{ scale.maximum|intcomma }}</strong>{% if stage is not None %} · mojooda stage <strong>{{ stage }}</strong>{% endif %}</div></div>
+{% elif emp.effective_bps %}<div class="alert alert-warning"><svg class="ic"><use href="#i-alert"/></svg><div>BPS-{{ emp.effective_bps }} ka pay scale darj nahi. {% if perm.settings %}<a href="{% url 'pay_scales' %}">Pay Scales</a> mein darj karein taake annual increment khud lag sake.{% endif %}</div></div>{% endif %}
+
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+  {% if form.non_field_errors %}<div style="padding:16px 24px 0">{% include "partials/non_field_errors.html" %}</div>{% endif %}
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-wallet"/></svg>Tankhwah</div>
+    <div class="form-grid cols-4">
+      {% include "partials/field.html" with field=form.basic_pay %}
+      {% include "partials/field.html" with field=form.personal_pay %}
+      {% include "partials/field.html" with field=form.on_payroll %}
+    </div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-building"/></svg>Adaigi</div>
+    <div class="form-grid cols-4">
+      {% include "partials/field.html" with field=form.payment_mode %}
+      {% include "partials/field.html" with field=form.bank_name %}
+      {% include "partials/field.html" with field=form.branch %}
+      {% include "partials/field.html" with field=form.account_no %}
+      {% include "partials/field.html" with field=form.gpf_no %}
+      {% include "partials/field.html" with field=form.ntn %}
+      {% include "partials/field.html" with field=form.remarks wide=1 %}
+    </div>
+  </div>
+  <div class="form-section">
+    <div class="form-section-title"><svg class="ic"><use href="#i-list"/></svg>Allowances aur deductions (employee-wise)</div>
+    <p class="muted" style="margin:0 0 10px">Raqam khali chhorein to head ka aam qaida lagega. Yahan raqam likhne se sirf is employee ke liye wahi raqam lagegi. "Lagu nahi" se head is employee par nahi lagega.</p>
+    <div class="table-wrap"><table class="table table-compact">
+      <thead><tr><th>Head</th><th>Aam qaida</th><th class="num">Default (Rs)</th><th>Is employee ki raqam (Rs)</th><th>Lagu nahi</th></tr></thead>
+      <tbody>{% for r in head_rows %}
+        <tr {% if not r.applies %}class="muted"{% endif %}>
+          <td><strong>{{ r.h.code }}</strong> {{ r.h.name }} {% if r.h.kind == "deduction" %}<span class="badge badge-warning plain">Deduction</span>{% else %}<span class="badge badge-good plain">Allowance</span>{% endif %}</td>
+          <td>{{ r.h.rule_text }}{% if not r.applies %} <small>(is BPS par lagu nahi)</small>{% endif %}</td>
+          <td class="num">{% if r.default is not None and r.applies %}{{ r.default|intcomma }}{% else %}—{% endif %}</td>
+          <td><input class="input" style="max-width:160px" name="h_{{ r.h.pk }}" value="{{ r.raw }}" inputmode="numeric" placeholder="Default">{% if r.err %}<small class="error">{{ r.err }}</small>{% endif %}</td>
+          <td><label class="switch"><input type="checkbox" class="switch-input" name="x_{{ r.h.pk }}" value="1" {% if r.excluded %}checked{% endif %}><span class="switch-track"></span></label></td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="muted">Koi active pay head nahi.{% if perm.settings %} <a href="{% url 'pay_heads' %}">Pay Heads</a> banayein.{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{{ next|default:'/payroll/profiles/' }}">Cancel</a>
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+  </div>
+</form>
+{% endblock %}

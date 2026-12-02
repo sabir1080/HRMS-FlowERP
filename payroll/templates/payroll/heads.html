@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="alert alert-warning"><svg class="ic"><use href="#i-info"/></svg>
+  <div>Pay heads ki raqam aur percent apne daftar ke <strong>latest Finance Department notification</strong> se darj karein (House Rent, Conveyance, Medical, Adhoc Relief, GPF, Benevolent Fund, Group Insurance…). Shuru mein sab ki raqam 0 hai, is liye payslip mein sirf basic pay aayegi jab tak aap raqam na likhein.
+  Tabdeeli agle generate hone wale payroll par lagti hai; finalized payslips nahi badaltin.</div>
+</div>
+
+<div class="page-head">
+  <p>{{ heads|length }} pay heads</p>
+  <div class="actions"><a class="btn btn-primary" href="?new=1"><svg class="ic"><use href="#i-plus"/></svg> Naya pay head</a></div>
+</div>
+
+{% if show_form %}
+<form method="post" class="card" style="margin-bottom:20px">{% csrf_token %}<input type="hidden" name="form" value="head">
+  <div class="card-head"><h2>{% if edit %}Edit: {{ edit.name }}{% else %}Naya pay head{% endif %}</h2></div>
+  {% if form.non_field_errors %}<div style="padding:16px 24px 0">{% include "partials/non_field_errors.html" %}</div>{% endif %}
+  <div class="form-section"><div class="form-grid cols-4">
+    {% include "partials/field.html" with field=form.name %}
+    {% include "partials/field.html" with field=form.code %}
+    {% include "partials/field.html" with field=form.kind %}
+    {% include "partials/field.html" with field=form.calc %}
+    {% include "partials/field.html" with field=form.value %}
+    {% include "partials/field.html" with field=form.bps_from %}
+    {% include "partials/field.html" with field=form.bps_to %}
+    {% include "partials/field.html" with field=form.order %}
+    {% include "partials/field.html" with field=form.prorate wide=1 %}
+    {% include "partials/field.html" with field=form.is_active %}
+    {% include "partials/field.html" with field=form.description wide=1 %}
+  </div></div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'pay_heads' %}">Cancel</a>
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+  </div>
+</form>
+{% endif %}
+
+<div class="card" style="margin-bottom:20px">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Head</th><th>Qisam</th><th>Qaida</th><th>Hissa-wari</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for h in heads %}
+      <tr>
+        <td><strong>{{ h.code }}</strong> {{ h.name }}<br><small class="muted">{{ h.description }}</small></td>
+        <td>{% if h.kind == "allowance" %}<span class="badge badge-good">Allowance</span>{% else %}<span class="badge badge-warning">Deduction</span>{% endif %}</td>
+        <td>{{ h.rule_text }}</td>
+        <td>{% if h.prorate %}Haan{% else %}Nahi{% endif %}</td>
+        <td>{% if h.is_active %}<span class="badge badge-good">Active</span>{% else %}<span class="badge">Inactive</span>{% endif %}</td>
+        <td class="right"><div class="actions" style="justify-content:flex-end">
+          <a class="btn btn-ghost btn-sm" href="?edit={{ h.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg> Edit</a>
+          <form method="post" data-confirm="'{{ h.name }}' hatayein?">{% csrf_token %}<input type="hidden" name="delete" value="{{ h.pk }}"><button class="btn btn-ghost btn-sm"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form>
+        </div></td>
+      </tr>
+    {% empty %}<tr><td colspan="6"><div class="empty"><p>Koi pay head nahi.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+
+<form method="post" class="card">{% csrf_token %}<input type="hidden" name="form" value="setting">
+  <div class="card-head"><h2><svg class="ic"><use href="#i-shield"/></svg> Payroll qawaid</h2></div>
+  <div class="form-section"><div class="form-grid cols-4">
+    {% include "partials/field.html" with field=sform.deduct_absent wide=1 %}
+    {% include "partials/field.html" with field=sform.unpaid_leave_codes wide=1 %}
+    {% include "partials/field.html" with field=sform.payslip_note wide=1 %}
+  </div></div>
+  <div class="form-actions"><button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button></div>
+</form>
+{% endblock %}

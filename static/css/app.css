@@ -490,6 +490,17 @@ input.input.file { padding: 7px; }
 @media print { .roster-wrap { max-height: none; overflow: visible; } .roster { font-size: 9px; } .roster .code { width: 18px; height: 16px; }
   .roster .sticky-col { min-width: 120px; } .cell-pop { display: none !important; } }
 
+/* ------------------------------------------------------------------ payslip */
+.payslip { max-width: 860px; margin: 0 auto; }
+.payslip-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
+.payslip-info small { display: block; color: var(--muted); font-size: 12px; font-weight: 600; }
+.payslip-info small.muted { font-weight: 400; }
+.payslip-net { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding: 14px 18px;
+               border-radius: 12px; background: var(--navy-900); color: #fff; font-size: 15px; }
+.payslip-net strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+@media print { .payslip-net { background: #fff; color: #0f172a; border: 2px solid #0b1f44; } }
+@media (max-width: 640px) { .payslip-info { grid-template-columns: 1fr; } }
+
 /* ------------------------------------------------------------------ login */
 .login-page { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; background: var(--surface); }
 .login-art { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 48px;

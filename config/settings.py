@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "reports",
     "leaves",
     "attendance",
+    "payroll",
 ]
 
 MIDDLEWARE = [
