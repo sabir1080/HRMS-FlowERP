@@ -1,0 +1,69 @@
+{% extends "base.html" %}{% load humanize %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'payroll_home' %}">Payroll</a> /</div>{% endblock %}
+{% block content %}
+<div class="print-header"><div><h1>{{ site.org_name }}: Salary Sheet {{ run.month|date:"F Y" }}</h1><small>{% if run.is_final %}Finalized {{ run.finalized_at|date:"d-m-Y" }}{% else %}DRAFT{% endif %}</small></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
+
+<div class="page-head">
+  <div>
+    <p>{% if run.is_final %}<span class="badge badge-good">Finalized</span> <span class="muted">{{ run.finalized_at|date:"d M Y H:i" }} · {{ run.finalized_by|default:"" }}</span>
+       {% else %}<span class="badge badge-warning">Draft</span> <span class="muted">Payslips abhi badli ja sakti hain. Final karne ke baad officials ko nazar aayengi.</span>{% endif %}</p>
+  </div>
+  <div class="actions">
+    {% if "excel_export" in features %}<a class="btn btn-ghost" href="?export=xlsx"><svg class="ic"><use href="#i-download"/></svg> Excel</a>{% endif %}
+    {% if "print_view" in features %}<button class="btn btn-ghost" type="button" data-print><svg class="ic"><use href="#i-print"/></svg> Print</button>{% endif %}
+    <a class="btn btn-ghost" href="{% url 'report_view' 'pay_bank' %}?year={{ run.month.year }}&month={{ run.month.month }}"><svg class="ic"><use href="#i-building"/></svg> Bank advice</a>
+    {% if not run.is_final %}
+      <form method="post" action="{% url 'payroll_run_action' run.pk %}">{% csrf_token %}<input type="hidden" name="action" value="regenerate"><button class="btn btn-ghost"><svg class="ic"><use href="#i-repeat"/></svg> Dobara generate</button></form>
+      {% if can_final %}
+      <form method="post" action="{% url 'payroll_run_action' run.pk %}" data-confirm="Draft payroll delete karein?">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn btn-ghost"><svg class="ic"><use href="#i-trash"/></svg></button></form>
+      <form method="post" action="{% url 'payroll_run_action' run.pk %}" data-confirm="{{ run.month|date:'F Y' }} ka payroll finalize karein? Is ke baad payslips nahi badlengi.">{% csrf_token %}<input type="hidden" name="action" value="finalize"><button class="btn btn-primary"><svg class="ic"><use href="#i-lock"/></svg> Finalize</button></form>
+      {% endif %}
+    {% elif user.is_super_admin %}
+      <form method="post" action="{% url 'payroll_run_action' run.pk %}" data-confirm="Finalized payroll ko dobara draft karein?">{% csrf_token %}<input type="hidden" name="action" value="reopen"><button class="btn btn-ghost"><svg class="ic"><use href="#i-edit"/></svg> Reopen</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi tone-primary"><div class="kpi-top"><span class="kpi-label">Net tankhwah</span><span class="kpi-icon"><svg class="ic"><use href="#i-wallet"/></svg></span></div>
+    <div class="kpi-value">Rs {{ totals.net|intcomma }}</div><div class="kpi-hint">{{ totals.count }} payslips</div></div>
+  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Gross</span></div><div class="kpi-value">{{ totals.gross|intcomma }}</div><div class="kpi-hint">Basic + allowances</div></div>
+  <div class="kpi"><div class="kpi-top"><span class="kpi-label">Deductions</span></div><div class="kpi-value">{{ totals.deductions|intcomma }}</div><div class="kpi-hint">GPF, BF, tax waghaira</div></div>
+  {% if missing %}<a class="kpi tone-serious" href="{% url 'pay_profiles' %}?show=missing"><div class="kpi-top"><span class="kpi-label">Payroll se bahar</span><span class="kpi-icon"><svg class="ic"><use href="#i-alert"/></svg></span></div><div class="kpi-value">{{ missing|length }}</div><div class="kpi-hint">Pay profile / basic pay nahi</div></a>{% endif %}
+</div>
+
+{% if negative %}<div class="alert alert-warning"><svg class="ic"><use href="#i-alert"/></svg><div><strong>{{ negative|length }} payslips ki net tankhwah manfi (minus) hai:</strong> {% for s in negative %}<a href="{% url 'payslip_detail' s.pk %}">{{ s.employee.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}. Deductions check karein.</div></div>{% endif %}
+
+<div class="card">
+  <form class="filters" method="get">
+    <div class="field grow"><label>Search</label><input class="input" type="search" name="q" value="{{ q }}" placeholder="Naam ya belt no."></div>
+    <button class="btn btn-dark" type="submit"><svg class="ic"><use href="#i-search"/></svg> Search</button>
+  </form>
+  <div class="table-wrap"><table class="table table-compact">
+    <thead>
+      <tr><th rowspan="2">#</th><th rowspan="2">Employee</th><th rowspan="2" class="num">BPS</th><th rowspan="2" class="num">Din</th>
+        <th colspan="{{ a_cols|length|add:1 }}" style="text-align:center">Aamdani (Allowances)</th>
+        <th colspan="{{ d_cols|length|add:1 }}" style="text-align:center">Katauti (Deductions)</th><th rowspan="2" class="num">Net</th></tr>
+      <tr>{% for c, n in a_cols %}<th class="num" title="{{ n }}">{{ c }}</th>{% endfor %}<th class="num">Gross</th>
+        {% for c, n in d_cols %}<th class="num" title="{{ n }}">{{ c }}</th>{% endfor %}<th class="num">Total</th></tr>
+    </thead>
+    <tbody>{% for r in rows %}
+      <tr>
+        <td class="muted">{{ forloop.counter }}</td>
+        <td><a class="row-link" href="{% url 'payslip_detail' r.s.pk %}">{{ r.s.employee.name }}</a><br><small class="muted">{{ r.s.rank_name }}{% if r.s.employee.belt_no %} · {{ r.s.employee.belt_no }}{% endif %}</small></td>
+        <td class="num">{{ r.s.bps|default:"—" }}</td>
+        <td class="num" {% if r.s.payable_days < r.s.days_in_month %}style="color:var(--critical)" title="Posted {{ r.s.posted_days }}, bila tankhwah chhutti {{ r.s.unpaid_leave_days|floatformat:'-1' }}, absent {{ r.s.absent_days }}"{% endif %}>{{ r.s.payable_days|floatformat:"-1" }}</td>
+        {% for v in r.a %}<td class="num">{% if v %}{{ v|intcomma }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}<td class="num"><strong>{{ r.s.gross|intcomma }}</strong></td>
+        {% for v in r.d %}<td class="num">{% if v %}{{ v|intcomma }}{% else %}<span class="muted">—</span>{% endif %}</td>{% endfor %}<td class="num">{{ r.s.total_deductions|intcomma }}</td>
+        <td class="num" {% if r.s.net < 0 %}style="color:var(--critical)"{% endif %}><strong>{{ r.s.net|intcomma }}</strong></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="20"><div class="empty"><p>Koi payslip nahi. Pay Profiles mein employees ki basic pay darj karein, phir "Dobara generate" karein.</p></div></td></tr>
+    {% endfor %}</tbody>
+    {% if rows %}<tfoot><tr><th></th><th>TOTAL</th><th></th><th></th>
+      {% for v in a_totals %}<th class="num">{{ v|intcomma }}</th>{% endfor %}<th class="num">{{ totals.gross|intcomma }}</th>
+      {% for v in d_totals %}<th class="num">{{ v|intcomma }}</th>{% endfor %}<th class="num">{{ totals.deductions|intcomma }}</th>
+      <th class="num">{{ totals.net|intcomma }}</th></tr></tfoot>{% endif %}
+  </table></div>
+</div>
+{% endblock %}

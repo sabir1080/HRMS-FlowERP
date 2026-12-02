@@ -56,4 +56,9 @@
 
   // Print
   $$("[data-print]").forEach(b => b.addEventListener("click", () => window.print()));
+
+  // "Select all" checkbox: <input type="checkbox" data-check-all="name">
+  $$("[data-check-all]").forEach(all => all.addEventListener("change", () => {
+    $$(`input[type=checkbox][name="${all.dataset.checkAll}"]:not(:disabled)`).forEach(c => { c.checked = all.checked; });
+  }));
 })();

@@ -1,0 +1,54 @@
+{% extends "base.html" %}{% load humanize %}
+{% block content %}
+<div class="page-head">
+  <p>{{ profiles }} employees payroll mein shamil hain.</p>
+  <div class="actions">
+    <a class="btn btn-ghost" href="{% url 'pay_profiles' %}"><svg class="ic"><use href="#i-users"/></svg> Pay Profiles</a>
+    {% if perm.settings %}<a class="btn btn-ghost" href="{% url 'pay_increment' %}"><svg class="ic"><use href="#i-plus"/></svg> Annual increment</a>{% endif %}
+    <a class="btn btn-ghost" href="{% url 'report_index' %}"><svg class="ic"><use href="#i-chart"/></svg> Reports</a>
+  </div>
+</div>
+
+<div class="grid" style="grid-template-columns:minmax(0,1fr) 340px;align-items:start">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-wallet"/></svg> Payroll runs</h2></div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>Mahina</th><th>Status</th><th class="num">Payslips</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net</th><th></th></tr></thead>
+      <tbody>{% for r in runs %}
+        <tr>
+          <td><a class="row-link" href="{% url 'payroll_run' r.run.pk %}">{{ r.run.month|date:"F Y" }}</a></td>
+          <td>{% if r.run.is_final %}<span class="badge badge-good">Finalized</span>{% else %}<span class="badge badge-warning">Draft</span>{% endif %}</td>
+          <td class="num">{{ r.t.count }}</td>
+          <td class="num">{{ r.t.gross|intcomma }}</td>
+          <td class="num">{{ r.t.deductions|intcomma }}</td>
+          <td class="num"><strong>{{ r.t.net|intcomma }}</strong></td>
+          <td class="right"><a class="btn btn-ghost btn-sm" href="{% url 'payroll_run' r.run.pk %}">Kholein</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="empty"><svg class="ic"><use href="#i-wallet"/></svg><h3>Abhi koi payroll nahi bana</h3><p>Daayein taraf mahina chun kar pehla payroll banayein.</p></div></td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </div>
+
+  <div style="display:grid;gap:20px">
+    <form method="post" class="card">{% csrf_token %}
+      <div class="card-head"><h2><svg class="ic"><use href="#i-plus"/></svg> Naya payroll</h2></div>
+      <div class="card-body" style="display:grid;gap:14px">
+        {% include "partials/field.html" with field=form.month %}
+        <small class="muted">Is mahine Police-15 par posted aur "Payroll mein shamil" tamam employees ki payslips banengi. Draft mein aap dobara generate kar sakte hain.</small>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Payroll banayein</button></div>
+    </form>
+
+    <div class="card">
+      <div class="card-head"><h2><svg class="ic"><use href="#i-alert"/></svg> Adhoore pay profiles</h2>{% if missing %}<span class="badge badge-critical">{{ missing|length }}</span>{% endif %}</div>
+      {% if missing %}
+      <div class="table-wrap"><table class="table table-compact"><tbody>
+        {% for e in missing %}<tr><td><a class="row-link" href="{% url 'pay_profile_edit' e.pk %}?next={% url 'payroll_home' %}">{{ e.name }}</a><br><small class="muted">{{ e.rank.name }}</small></td><td class="right"><a class="btn btn-ghost btn-sm" href="{% url 'pay_profile_edit' e.pk %}?next={% url 'payroll_home' %}"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a></td></tr>{% endfor %}
+      </tbody></table></div>
+      <div class="card-body"><small class="muted">In ki tankhwah payroll mein nahi banegi jab tak basic pay darj na ho.</small></div>
+      {% else %}<div class="empty"><p>Tamam posted employees ke pay profile mukammal hain.</p></div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

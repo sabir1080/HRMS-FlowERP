@@ -113,8 +113,16 @@ class ViewTests(BaseCase):
         self.assertEqual(r.status_code, 403)
 
     def test_planned_module_cannot_be_enabled(self):
-        self.client.post(reverse("feature_control"), {"key": "payroll", "enabled": "1"})
-        self.assertFalse(FeatureFlag.objects.get(key="payroll").enabled)
+        from core.features import sync_feature_flags
+        from core.registry import FEATURES, register_planned_module
+
+        register_planned_module("biometric_demo", "Biometric (demo)", "Planned module used by this test.", 99)
+        try:
+            sync_feature_flags()
+            self.client.post(reverse("feature_control"), {"key": "biometric_demo", "enabled": "1"})
+            self.assertFalse(FeatureFlag.objects.get(key="biometric_demo").enabled)
+        finally:
+            FEATURES.pop("biometric_demo", None)
 
     def test_viewer_cannot_edit(self):
         self.client.force_login(self.viewer)

@@ -1,0 +1,29 @@
+{% load humanize %}
+{% if ctx.denied %}
+<div class="card"><div class="empty"><svg class="ic"><use href="#i-lock"/></svg><h3>Tankhwah ki maloomat mehfooz hai</h3><p>Sirf Admin aur Clerk dekh sakte hain.</p></div></div>
+{% else %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-wallet"/></svg> Pay profile</h2>
+      {% if ctx.manage %}<a class="btn btn-ghost btn-sm" href="{% url 'pay_profile_edit' ctx.emp.pk %}?next={% url 'employee_detail' ctx.emp.pk %}"><svg class="ic ic-sm"><use href="#i-edit"/></svg> Edit</a>{% endif %}</div>
+    {% if ctx.pay %}
+    <dl class="dl" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+      <div><dt>Basic pay</dt><dd>Rs {{ ctx.pay.basic_pay|intcomma }}</dd></div>
+      {% if ctx.pay.personal_pay %}<div><dt>Personal pay</dt><dd>Rs {{ ctx.pay.personal_pay|intcomma }}</dd></div>{% endif %}
+      <div><dt>Adaigi</dt><dd>{% if ctx.pay.payment_mode == "bank" %}{{ ctx.pay.bank_name }} {{ ctx.pay.branch }} · {{ ctx.pay.account_no }}{% else %}Cash / cheque{% endif %}</dd></div>
+      <div><dt>GPF no.</dt><dd>{{ ctx.pay.gpf_no|default:"—" }}</dd></div>
+      <div><dt>Payroll</dt><dd>{% if ctx.pay.on_payroll %}Shamil{% else %}Bahar{% endif %}</dd></div>
+    </dl>
+    {% else %}<div class="empty"><p>Pay profile abhi nahi bana.</p></div>{% endif %}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-file"/></svg> Payslips</h2></div>
+    {% if ctx.slips %}
+    <div class="table-wrap"><table class="table table-compact">
+      <thead><tr><th>Mahina</th><th class="num">Gross</th><th class="num">Katauti</th><th class="num">Net</th><th></th></tr></thead>
+      <tbody>{% for s in ctx.slips %}<tr><td>{{ s.run.month|date:"F Y" }}{% if not s.run.is_final %} <span class="badge badge-warning plain">Draft</span>{% endif %}</td><td class="num">{{ s.gross|intcomma }}</td><td class="num">{{ s.total_deductions|intcomma }}</td><td class="num"><strong>{{ s.net|intcomma }}</strong></td><td class="right"><a class="btn btn-ghost btn-sm" href="{% url 'payslip_detail' s.pk %}">Payslip</a></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="empty"><p>Abhi koi payslip nahi.</p></div>{% endif %}
+  </div>
+</div>
+{% endif %}

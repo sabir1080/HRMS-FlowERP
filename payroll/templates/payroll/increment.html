@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load humanize %}
+{% block breadcrumbs %}<div class="crumbs"><a href="{% url 'pay_profiles' %}">Pay Profiles</a> /</div>{% endblock %}
+{% block content %}
+<div class="alert alert-info"><svg class="ic"><use href="#i-info"/></svg>
+  <div>Annual increment har employee ki basic pay mein us ke BPS scale ka <strong>ek increment</strong> jorta hai (scale ke maximum tak). Aam taur par yeh 1 December ko lagta hai. Jin ko increment nahi dena (maslan saza), un ka nishan hata dein.</div></div>
+<form method="post" class="card" data-confirm="Chune gaye employees ko annual increment lagayein?">{% csrf_token %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th><input type="checkbox" checked data-check-all="pay"></th><th>Employee</th><th class="num">BPS</th><th class="num">Mojooda basic</th><th class="num">Naya basic</th><th></th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr>
+        <td><input type="checkbox" name="pay" value="{{ r.pay.pk }}" {% if r.new and r.new != r.pay.basic_pay %}checked{% else %}disabled{% endif %}></td>
+        <td>{{ r.pay.employee.name }}<br><small class="muted">{{ r.pay.employee.rank.name }}</small></td>
+        <td class="num">{{ r.pay.employee.effective_bps|default:"—" }}</td>
+        <td class="num">{{ r.pay.basic_pay|intcomma }}</td>
+        <td class="num">{% if r.new %}<strong>{{ r.new|intcomma }}</strong>{% else %}—{% endif %}</td>
+        <td>{% if not r.scale %}<span class="badge badge-warning">Scale nahi</span>{% elif r.new == r.pay.basic_pay %}<span class="badge">Maximum par</span>{% else %}<span class="badge badge-good">+{{ r.scale.increment|intcomma }}</span>{% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="6"><div class="empty"><p>Payroll mein koi employee nahi.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+  <div class="form-actions"><a class="btn btn-ghost" href="{% url 'pay_profiles' %}">Cancel</a>
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Increment lagayein</button></div>
+</form>
+{% endblock %}
