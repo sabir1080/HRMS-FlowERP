@@ -159,9 +159,9 @@ class Employee(TimeStampedModel):
 
     @property
     def posting_title(self):
-        """e.g. 'Incharge, Admin branch'."""
+        """e.g. 'Incharge, Admin Branch'."""
         parts = [str(self.designation) if self.designation_id else "",
-                 f"{self.branch} branch" if self.branch_id else ""]
+                 str(self.branch) if self.branch_id else ""]
         return ", ".join(p for p in parts if p)
 
     @property

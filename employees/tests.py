@@ -138,14 +138,14 @@ class ViewTests(BaseCase):
 
 class BranchDesignationTests(BaseCase):
     def test_branch_designation_shown_and_filtered(self):
-        admin = Branch.objects.get(name="Admin")
-        ops = Branch.objects.get(name="Operation")
+        admin = Branch.objects.get(name="Admin Branch")
+        ops = Branch.objects.get(name="Operation Branch")
         si = Rank.objects.get(short_name="SI")
         ali = Employee.objects.create(name="Ali Ahmed", cnic="42101-1111111-1", rank=si, branch=admin,
                                       designation=Designation.objects.get(name="Incharge"))
         nadia = Employee.objects.create(name="Nadia", cnic="42101-2222222-2", rank=self.rank, branch=ops,
                                         designation=Designation.objects.get(name="Call Operator"), gender="F")
-        self.assertEqual(ali.posting_title, "Incharge, Admin branch")
+        self.assertEqual(ali.posting_title, "Incharge, Admin Branch")
 
         r = self.client.get(reverse("employee_list"), {"posting": "all", "branch": ops.pk})
         self.assertContains(r, "Nadia")
@@ -177,3 +177,10 @@ class BranchDesignationTests(BaseCase):
         r = self.client.get(reverse("employee_create"))
         self.assertContains(r, 'name="branch"')
         self.assertContains(r, 'name="designation"')
+
+
+class BranchMasterTests(TestCase):
+    def test_police15_branches_seeded(self):
+        self.assertEqual(list(Branch.objects.filter(is_active=True).values_list("name", flat=True)),
+                         ["Admin Branch", "Operation Branch", "Reader Branch", "Training Branch",
+                          "Deployment Branch"])

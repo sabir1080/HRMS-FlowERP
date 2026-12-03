@@ -104,7 +104,7 @@ MASTERS = {
                "help": "Morning, Evening, Night, General. Waqt aur rang badal sakte hain."},
     "branches": {"model": Branch, "form": BranchForm, "title": "Branches", "icon": "layers",
                  "columns": [("name", "Branch"), ("code", "Code"), ("order", "Order"), ("is_active", "Active")],
-                 "help": "Police-15 ki andaroni branches: Admin, Operation, IT waghaira."},
+                 "help": "Police-15 ki branches: Admin, Operation, Reader, Training, Deployment. Nayi branch yahan add karein."},
     "designations": {"model": Designation, "form": DesignationForm, "title": "Designations", "icon": "user",
                      "columns": [("name", "Designation"), ("order", "Order"), ("is_active", "Active")],
                      "help": "Employee ki zimmedari / post (rank se alag): Incharge, Call Operator waghaira."},
