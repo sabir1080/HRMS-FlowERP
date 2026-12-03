@@ -196,6 +196,19 @@ class BranchDesignationTests(BaseCase):
         self.assertEqual(emp.designation.name, "Electrician")
         self.assertEqual(Designation.objects.filter(name__iexact="electrician").count(), 1)
 
+    def test_new_branch_typed_in_employee_form(self):
+        data = {"name": "Sana", "cnic": "42101-4444444-4", "rank": self.rank.pk, "gender": "F",
+                "service_status": "active", "new_branch": " Welfare ", "post-posting_date": "2024-01-01"}
+        self.assertEqual(self.client.post(reverse("employee_create"), data).status_code, 302)
+        emp = Employee.objects.get(cnic="42101-4444444-4")
+        self.assertEqual(emp.branch.name, "Welfare Branch")
+        # existing branch typed without the word "branch" is reused, no duplicate
+        data.update(new_branch="security")
+        self.assertEqual(self.client.post(reverse("employee_update", args=[emp.pk]), data).status_code, 302)
+        emp.refresh_from_db()
+        self.assertEqual(emp.branch.name, "Security Branch")
+        self.assertEqual(Branch.objects.filter(name__iexact="security branch").count(), 1)
+
 
 class BranchMasterTests(TestCase):
     def test_police15_branches_seeded(self):

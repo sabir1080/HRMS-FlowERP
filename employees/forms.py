@@ -29,6 +29,10 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
         label="Ya nayi designation likhein", required=False, max_length=80,
         widget=forms.TextInput(attrs={"placeholder": "Maslan: Wireless Incharge"}),
         help_text="List mein na ho to yahan likhein; master file mein khud shamil ho jayegi.")
+    new_branch = forms.CharField(
+        label="Ya nayi branch likhein", required=False, max_length=80,
+        widget=forms.TextInput(attrs={"placeholder": "Maslan: Welfare Branch"}),
+        help_text="List mein na ho to yahan likhein; master file mein khud shamil ho jayegi.")
 
     class Meta:
         model = Employee
@@ -42,7 +46,7 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
     SECTIONS = [
         ("Personal", "user", ["name", "father_name", "cnic", "date_of_birth", "gender", "blood_group",
                               "domicile", "qualification", "photo"]),
-        ("Service", "badge", ["belt_no", "personnel_no", "rank", "bps", "branch", "designation", "new_designation", "date_of_joining", "shift",
+        ("Service", "badge", ["belt_no", "personnel_no", "rank", "bps", "branch", "new_branch", "designation", "new_designation", "date_of_joining", "shift",
                               "service_status"]),
         ("Contact", "phone", ["mobile", "alternate_mobile", "whatsapp", "email", "emergency_name",
                               "emergency_relation", "emergency_mobile", "present_address", "permanent_address"]),
@@ -97,16 +101,33 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
     def clean_emergency_mobile(self):
         return self._clean_mobile("emergency_mobile")
 
+    # (fk field, typed-text field, master model)
+    TYPED_MASTERS = (("branch", "new_branch", Branch), ("designation", "new_designation", Designation))
+
+    @staticmethod
+    def _master_name(field, text):
+        name = " ".join((text or "").split())
+        if field == "branch" and name and not name.lower().endswith("branch"):
+            name = f"{name} Branch"  # "welfare" -> "welfare Branch", matching "Admin Branch" etc.
+        return name
+
     def clean(self):
+        """A branch / designation typed in the form is picked from, or added to, its master list."""
         cleaned = super().clean()
-        name = " ".join((cleaned.get("new_designation") or "").split())
-        if name and not self.errors:
-            existing = Designation.objects.filter(name__iexact=name).first()
-            if existing and not existing.is_active:
-                existing.is_active = True
-                existing.save(update_fields=["is_active"])
-            cleaned["designation"] = existing or Designation.objects.create(name=name, order=100)
-            self.instance.designation = cleaned["designation"]
+        if self.errors:
+            return cleaned
+        for field, text_field, model in self.TYPED_MASTERS:
+            name = self._master_name(field, cleaned.get(text_field))
+            if not name:
+                continue
+            obj = model.objects.filter(name__iexact=name).first()
+            if obj is None:
+                obj = model.objects.create(name=name, order=100)
+            elif not obj.is_active:
+                obj.is_active = True
+                obj.save(update_fields=["is_active"])
+            cleaned[field] = obj
+            setattr(self.instance, field, obj)
         return cleaned
 
     def clean_name(self):
