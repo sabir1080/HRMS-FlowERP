@@ -56,6 +56,17 @@ python -m venv .venv
 ```
 `createsuperuser` se Super Admin ka username aur password banayein.
 
+## Testing ke liye dummy data
+
+```
+python manage.py seed_demo                 # 24 demo employees + postings, leave, roster, haazri, payroll
+python manage.py seed_demo --with-users    # demo logins bhi: demo_admin, demo_clerk, demo_viewer, demo_employee (password Demo@12345)
+python manage.py seed_demo --clear         # sirf demo data hatayein (asli records mehfooz rehte hain)
+python manage.py seed_demo --reset         # demo data hata kar naya banayein
+```
+
+Demo employees ki CNIC `99999-` aur belt no. `D-` se shuru hoti hai. Live server par testing ke baad `--clear` zaroor chalayein.
+
 ## Roz chalana
 `start_server.bat` par double-click karein. Screen par address nazar aayega, maslan:
 ```
