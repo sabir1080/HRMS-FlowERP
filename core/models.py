@@ -163,3 +163,24 @@ class Unit(models.Model):
 
     def __str__(self):
         return self.name
+
+
+# ------------------------------------------------------------------ Files kept in the database
+class StoredFile(models.Model):
+    """
+    Uploaded file (photo, certificate, logo) kept inside the database.
+    Used on cloud hosts without a permanent disk (Render free plan): files then
+    survive redeploys and are part of every database backup.
+    """
+
+    name = models.CharField(max_length=255, unique=True)
+    content = models.BinaryField()
+    size = models.PositiveIntegerField(default=0)
+    content_type = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name

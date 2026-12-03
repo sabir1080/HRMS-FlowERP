@@ -23,9 +23,17 @@ def get_current_user():
 
 
 def client_ip(request):
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """
+    The visitor's IP. Behind a proxy (Render, Cloudflare Tunnel) set PROXY_COUNT to the number of
+    proxies in front of the app: the address is then read from the right end of X-Forwarded-For,
+    the part a visitor cannot fake. PROXY_COUNT=0 (office network) uses the direct connection.
+    """
+    from django.conf import settings
+
+    count = getattr(settings, "PROXY_COUNT", 0)
+    forwarded = [x.strip() for x in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",") if x.strip()]
+    if count and forwarded:
+        return forwarded[-min(count, len(forwarded))]
     return request.META.get("REMOTE_ADDR")
 
 

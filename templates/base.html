@@ -59,6 +59,7 @@
           <div class="menu-pop">
             <div class="menu-head">{{ user.username }}</div>
             {% if perm.settings %}<a href="{% url 'feature_control' %}"><svg class="ic"><use href="#i-toggle"/></svg>Feature Control</a>{% endif %}
+            <a href="{% url 'password_change' %}"><svg class="ic"><use href="#i-lock"/></svg>Password badlein</a>
             <form method="post" action="{% url 'logout' %}">{% csrf_token %}
               <button type="submit"><svg class="ic"><use href="#i-logout"/></svg>Logout</button>
             </form>

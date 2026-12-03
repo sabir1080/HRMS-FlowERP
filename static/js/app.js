@@ -57,6 +57,29 @@
   // Print
   $$("[data-print]").forEach(b => b.addEventListener("click", () => window.print()));
 
+  // Eye button on every password field: show / hide what was typed
+  $$("input[type=password]").forEach(input => {
+    const wrap = document.createElement("span");
+    wrap.className = "pw-wrap";
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pw-eye";
+    btn.setAttribute("aria-label", "Password dikhayein");
+    btn.title = "Password dikhayein";
+    btn.innerHTML = '<svg class="ic"><use href="#i-eye"/></svg>';
+    btn.addEventListener("click", () => {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.title = show ? "Password chhupayein" : "Password dikhayein";
+      btn.setAttribute("aria-label", btn.title);
+      btn.innerHTML = `<svg class="ic"><use href="#i-${show ? "eye-off" : "eye"}"/></svg>`;
+      input.focus();
+    });
+    wrap.appendChild(btn);
+  });
+
   // "Select all" checkbox: <input type="checkbox" data-check-all="name">
   $$("[data-check-all]").forEach(all => all.addEventListener("change", () => {
     $$(`input[type=checkbox][name="${all.dataset.checkAll}"]:not(:disabled)`).forEach(c => { c.checked = all.checked; });

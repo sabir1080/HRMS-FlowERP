@@ -490,6 +490,14 @@ input.input.file { padding: 7px; }
 @media print { .roster-wrap { max-height: none; overflow: visible; } .roster { font-size: 9px; } .roster .code { width: 18px; height: 16px; }
   .roster .sticky-col { min-width: 120px; } .cell-pop { display: none !important; } }
 
+/* ------------------------------------------------------------------ password eye button */
+.pw-wrap { position: relative; display: block; }
+.pw-wrap .input { padding-right: 44px; width: 100%; }
+.pw-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: grid; place-items: center;
+          width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.pw-eye:hover, .pw-eye:focus-visible { background: var(--surface-2); color: var(--blue-600); }
+.login-card .pw-eye { width: 32px; padding: 0; margin: 0; }
+
 /* ------------------------------------------------------------------ payslip */
 .payslip { max-width: 860px; margin: 0 auto; }
 .payslip-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }

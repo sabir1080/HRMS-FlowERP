@@ -8,7 +8,28 @@ from .models import User
 
 
 class LoginForm(StyledFormMixin, AuthenticationForm):
-    pass
+    error_messages = {
+        "invalid_login": "Username ya password ghalat hai.",
+        "inactive": "Yeh account band hai.",
+    }
+
+    def clean(self):
+        from core.audit import client_ip
+
+        from .security import clear_failures, lock_message, record_failure
+
+        username = (self.cleaned_data.get("username") or "").strip()
+        ip = client_ip(self.request) if self.request else None
+        msg = lock_message(username, ip)
+        if msg:
+            raise forms.ValidationError(msg, code="locked")
+        try:
+            cleaned = super().clean()
+        except forms.ValidationError:
+            record_failure(username, ip)
+            raise
+        clear_failures(username)
+        return cleaned
 
 
 class UserForm(StyledFormMixin, forms.ModelForm):

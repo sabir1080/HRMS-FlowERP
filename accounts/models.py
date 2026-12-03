@@ -43,3 +43,14 @@ class User(AbstractUser):
         if self.is_superuser:
             return "Super Admin"
         return self.get_role_display()
+
+
+class LoginAttempt(models.Model):
+    """A failed login, used to lock an account after too many wrong passwords."""
+
+    username = models.CharField(max_length=150, db_index=True)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-at"]

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:760px">
+  <div class="card-head"><h2><svg class="ic"><use href="#i-download"/></svg> Mukammal backup download karein</h2></div>
+  <div class="card-body">
+    <p>Ek zip file banegi jis mein yeh hoga:</p>
+    <ul>
+      <li><strong>data.json</strong>: tamam records (employees, postings, leave, attendance, payroll, users, settings).</li>
+      <li><strong>media/</strong>: employees ki photos, leave certificates aur logo.</li>
+    </ul>
+    <p class="muted">Is file ko USB ya doosri mehfooz jagah rakhein. Is mein tankhwah aur CNIC jaisi hassas maloomat hai, is liye kisi ko share na karein.
+      Kam az kam hafte mein ek dafa download karein. Is ke ilawa roz raat automatic backup bhi chalta hai (README dekhein).</p>
+  </div>
+  <form method="post" class="form-actions">{% csrf_token %}
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-download"/></svg> Backup download karein</button>
+  </form>
+</div>
+{% endblock %}

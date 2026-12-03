@@ -24,8 +24,11 @@
       {% csrf_token %}
       <h2>Khush aamdeed</h2>
       <p class="muted" style="margin-bottom:24px">Apne account se login karein.</p>
+      {% for m in messages %}
+        <div class="alert alert-error"><svg class="ic"><use href="#i-alert"/></svg><div>{{ m }}</div></div>
+      {% endfor %}
       {% if form.errors %}
-        <div class="alert alert-error"><svg class="ic"><use href="#i-alert"/></svg><div>Username ya password ghalat hai.</div></div>
+        <div class="alert alert-error"><svg class="ic"><use href="#i-alert"/></svg><div>{% for e in form.non_field_errors %}{{ e }}{% empty %}Username aur password dono likhein.{% endfor %}</div></div>
       {% endif %}
       <div class="field">
         <label for="id_username">Username</label>

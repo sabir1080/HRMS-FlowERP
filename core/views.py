@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import ProtectedError
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -194,7 +194,24 @@ def protected_media(request, path):
                 allowed.update(n for n in emp.leaves.exclude(certificate="").values_list("certificate", flat=True))
         if path not in allowed:
             raise PermissionDenied
-    return serve(request, path, document_root=settings.MEDIA_ROOT)
+    from django.core.files.storage import FileSystemStorage, default_storage
+
+    if isinstance(default_storage, FileSystemStorage):
+        return serve(request, path, document_root=settings.MEDIA_ROOT)
+    try:
+        f = default_storage.open(path)
+    except FileNotFoundError:
+        raise Http404
+    import mimetypes
+
+    # The type comes from the file name, never from what the uploader claimed.
+    ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
+    resp = HttpResponse(f.read(), content_type=ctype)
+    if not (ctype.startswith("image/") and ctype != "image/svg+xml") and ctype != "application/pdf":
+        resp["Content-Disposition"] = f'attachment; filename="{path.rsplit("/", 1)[-1]}"'
+    resp["Cache-Control"] = "private, max-age=3600"
+    resp["X-Content-Type-Options"] = "nosniff"
+    return resp
 
 
 def error_403(request, exception=None):
@@ -207,3 +224,24 @@ def error_404(request, exception=None):
     return render(request, "core/error.html", {
         "code": 404, "title": "Safha nahi mila",
         "message": "Jo safha aap dhoond rahe hain woh mojood nahi ya hata diya gaya hai."}, status=404)
+
+
+# ------------------------------------------------------------------ Backup download
+@action_required("settings")
+def backup_download(request):
+    """Super Admin: download a complete backup (data + photos/documents) as one zip."""
+    if request.method == "POST":
+        import tempfile
+        from pathlib import Path
+
+        from django.core.management import call_command
+        from django.http import FileResponse
+
+        tmp = tempfile.mkdtemp(prefix="hrms-backup-")
+        from io import StringIO
+
+        call_command("backup", dir=tmp, keep=1, stdout=StringIO())
+        zip_path = next(Path(tmp).glob("police15-hrms-*.zip"))
+        audit.log("export", None, description=f"Backup downloaded ({zip_path.stat().st_size // 1024} KB)")
+        return FileResponse(open(zip_path, "rb"), as_attachment=True, filename=zip_path.name)
+    return render(request, "core/backup.html", {"page_title": "Backup"})
