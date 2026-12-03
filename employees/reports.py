@@ -24,9 +24,10 @@ def fmt(d):
 
 
 def _base(f):
-    qs = Employee.objects.select_related("rank", "shift")
-    if f.get("rank"):
-        qs = qs.filter(rank=f["rank"])
+    qs = Employee.objects.select_related("rank", "shift", "branch", "designation")
+    for field in ("rank", "branch", "designation"):
+        if f.get(field):
+            qs = qs.filter(**{field: f[field]})
     if f.get("shift"):
         qs = qs.filter(shift=f["shift"])
     return qs
@@ -76,13 +77,15 @@ def strength_on_date(request, f):
                   subtitle=f"Strength as on {fmt(on)}")
 
 
-@report("directory", "Employee Directory (Phone List)", STRENGTH, filters=["rank", "shift"], icon="phone",
+@report("directory", "Employee Directory (Phone List)", STRENGTH, filters=["branch", "rank", "shift"], icon="phone",
         order=30, description="Posted employees ke mobile, alternate aur WhatsApp numbers.")
 def directory(request, f):
     qs = _base(f).posted().order_by("rank__order", "name")
-    rows = [[i, e.belt_no, e.rank.name, emp_link(e), e.shift or "", e.mobile, e.alternate_mobile, e.whatsapp]
+    rows = [[i, e.belt_no, emp_link(e), e.branch or "", e.designation or "", e.rank.name, e.shift or "", e.mobile,
+             e.alternate_mobile, e.whatsapp]
             for i, e in enumerate(qs, 1)]
-    return Result(["#", "Belt No", "Rank", "Name", "Shift", "Mobile", "Alternate", "WhatsApp"], rows,
+    return Result(["#", "Belt No", "Name", "Branch", "Designation", "Rank", "Shift", "Mobile", "Alternate",
+                   "WhatsApp"], rows,
                   summary=[("Total", len(rows))])
 
 
@@ -95,6 +98,19 @@ def shift_list(request, f):
     by_shift = Counter(r[1] for r in rows)
     return Result(["#", "Shift", "Belt No", "Rank", "Name", "Mobile"], rows,
                   summary=[(k, v) for k, v in by_shift.items()] + [("Total", len(rows))])
+
+
+@report("branch_list", "Branch-wise Nominal Roll", STRENGTH, filters=["branch", "designation", "rank"],
+        icon="layers", order=45,
+        description="Har branch ki nafri: naam, designation (zimmedari) aur rank ke saath.")
+def branch_list(request, f):
+    qs = _base(f).posted().order_by("branch__order", "branch__name", "designation__order", "rank__order", "name")
+    rows = [[i, e.branch.name if e.branch else "Unassigned", emp_link(e), e.designation or "—", e.rank.name,
+             e.belt_no, e.shift or "", e.mobile]
+            for i, e in enumerate(qs, 1)]
+    by_branch = Counter(r[1] for r in rows)
+    return Result(["#", "Branch", "Name", "Designation", "Rank", "Belt No", "Shift", "Mobile"], rows,
+                  summary=[(k, v) for k, v in by_branch.items()] + [("Total", len(rows))])
 
 
 # ======================================================================= Employee

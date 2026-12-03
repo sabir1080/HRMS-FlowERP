@@ -12,6 +12,8 @@
   <form class="filters" method="get">
     <div class="field grow"><label for="id_q">Search</label>{{ form.q }}</div>
     <div class="field"><label>Police-15</label>{{ form.posting }}</div>
+    <div class="field"><label>Branch</label>{{ form.branch }}</div>
+    <div class="field"><label>Designation</label>{{ form.designation }}</div>
     <div class="field"><label>Rank</label>{{ form.rank }}</div>
     <div class="field"><label>Shift</label>{{ form.shift }}</div>
     <div class="field"><label>Status</label>{{ form.service_status }}</div>
@@ -21,7 +23,7 @@
 
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Employee</th><th>Belt No</th><th>Rank</th><th>Shift</th><th>Mobile</th><th>Police-15</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Employee</th><th>Belt No</th><th>Branch</th><th>Designation</th><th>Rank</th><th>Shift</th><th>Mobile</th><th>Police-15</th><th>Status</th><th></th></tr></thead>
       <tbody>
       {% for e in page_obj %}
         <tr>
@@ -32,6 +34,8 @@
             </a>
           </td>
           <td class="mono">{{ e.belt_no|default:"—" }}</td>
+          <td>{{ e.branch.name|default:"—" }}</td>
+          <td>{{ e.designation.name|default:"—" }}</td>
           <td>{{ e.rank.name }}</td>
           <td>{% if e.shift %}<span class="chip"><span class="swatch" style="background:{{ e.shift.color }}"></span>{{ e.shift.name }}</span>{% else %}<span class="faint">—</span>{% endif %}</td>
           <td class="nowrap">{{ e.mobile|default:"—" }}</td>
@@ -41,7 +45,7 @@
           <td class="right"><a class="btn btn-ghost btn-sm" href="{% url 'employee_detail' e.pk %}">View <svg class="ic ic-sm"><use href="#i-chevron"/></svg></a></td>
         </tr>
       {% empty %}
-        <tr><td colspan="8"><div class="empty">
+        <tr><td colspan="10"><div class="empty">
           <svg class="ic"><use href="#i-users"/></svg>
           <h3>Koi employee nahi mila</h3>
           <p>Filters badal kar dekhein{% if perm.edit %}, ya naya employee darj karein{% endif %}.</p>

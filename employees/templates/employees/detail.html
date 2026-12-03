@@ -9,7 +9,7 @@
   {% else %}<span class="profile-initials">{{ emp.name|initials }}</span>{% endif %}
   <div class="profile-main">
     <h2>{{ emp.name }}</h2>
-    <div class="sub">{{ emp.rank.name }}{% if emp.belt_no %} · Belt # {{ emp.belt_no }}{% endif %}{% if emp.father_name %} · s/o {{ emp.father_name }}{% endif %}</div>
+    <div class="sub">{{ emp.rank.name }}{% if emp.posting_title %} · {{ emp.posting_title }}{% endif %}{% if emp.belt_no %} · Belt # {{ emp.belt_no }}{% endif %}{% if emp.father_name %} · s/o {{ emp.father_name }}{% endif %}</div>
     <div class="profile-tags">
       {% if current %}<span class="badge badge-good">Police-15 par posted · {{ current.posting_date|date:"d-m-Y" }} se</span>
       {% else %}<span class="badge">Police-15 par posted nahi</span>{% endif %}
@@ -67,6 +67,8 @@
     <div class="card-head"><h2><svg class="ic"><use href="#i-badge"/></svg> Service</h2></div>
     <dl class="dl">
       <div><dt>Rank</dt><dd>{{ emp.rank.name }}</dd></div>
+      <div><dt>Branch</dt><dd class="{% if not emp.branch %}empty-val{% endif %}">{{ emp.branch.name|default:"Not set" }}</dd></div>
+      <div><dt>Designation</dt><dd class="{% if not emp.designation %}empty-val{% endif %}">{{ emp.designation.name|default:"Not set" }}</dd></div>
       <div><dt>BPS</dt><dd>{{ emp.effective_bps|default:"—" }}</dd></div>
       <div><dt>Belt / Badge no.</dt><dd class="mono">{{ emp.belt_no|default:"—" }}</dd></div>
       <div><dt>Personnel no.</dt><dd class="mono">{{ emp.personnel_no|default:"—" }}</dd></div>

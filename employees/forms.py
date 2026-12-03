@@ -3,7 +3,7 @@ import re
 from django import forms
 
 from core.forms import StyledFormMixin
-from core.models import Rank, Shift, Unit
+from core.models import Branch, Designation, Rank, Shift, Unit
 
 from .models import Employee, PostingStint
 
@@ -37,7 +37,7 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
     SECTIONS = [
         ("Personal", "user", ["name", "father_name", "cnic", "date_of_birth", "gender", "blood_group",
                               "domicile", "qualification", "photo"]),
-        ("Service", "badge", ["belt_no", "personnel_no", "rank", "bps", "date_of_joining", "shift",
+        ("Service", "badge", ["belt_no", "personnel_no", "rank", "bps", "branch", "designation", "date_of_joining", "shift",
                               "service_status"]),
         ("Contact", "phone", ["mobile", "alternate_mobile", "whatsapp", "email", "emergency_name",
                               "emergency_relation", "emergency_mobile", "present_address", "permanent_address"]),
@@ -49,6 +49,10 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
         self.fields["rank"].queryset = Rank.objects.filter(is_active=True) | Rank.objects.filter(
             pk=getattr(self.instance, "rank_id", None))
         self.fields["shift"].queryset = Shift.objects.filter(is_active=True)
+        self.fields["branch"].queryset = Branch.objects.filter(is_active=True) | Branch.objects.filter(
+            pk=getattr(self.instance, "branch_id", None))
+        self.fields["designation"].queryset = Designation.objects.filter(is_active=True) | \
+            Designation.objects.filter(pk=getattr(self.instance, "designation_id", None))
         for f in ("mobile", "alternate_mobile", "whatsapp", "emergency_mobile"):
             self.fields[f].widget.attrs.update({"placeholder": "03XX-XXXXXXX", "inputmode": "tel"})
         self.fields["cnic"].widget.attrs.update({"placeholder": "12345-1234567-1", "inputmode": "numeric"})
@@ -178,6 +182,9 @@ class EmployeeFilterForm(StyledFormMixin, forms.Form):
         attrs={"placeholder": "Naam, CNIC, belt no. ya mobile...", "type": "search"}))
     posting = forms.ChoiceField(choices=STATUS, required=False, initial="posted")
     rank = forms.ModelChoiceField(queryset=Rank.objects.all(), required=False, empty_label="Tamam ranks")
+    branch = forms.ModelChoiceField(queryset=Branch.objects.all(), required=False, empty_label="Tamam branches")
+    designation = forms.ModelChoiceField(queryset=Designation.objects.all(), required=False,
+                                         empty_label="Tamam designations")
     shift = forms.ModelChoiceField(queryset=Shift.objects.all(), required=False, empty_label="Tamam shifts")
     service_status = forms.ChoiceField(choices=[("", "Har status")] + list(Employee.ServiceStatus.choices),
                                        required=False)

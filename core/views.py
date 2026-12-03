@@ -13,8 +13,8 @@ from django.conf import settings
 
 from . import audit
 from .features import feature_required, request_features
-from .forms import RankForm, ShiftForm, SiteSettingForm, UnitForm
-from .models import AuditLog, FeatureFlag, Rank, Shift, SiteSetting, Unit
+from .forms import BranchForm, DesignationForm, RankForm, ShiftForm, SiteSettingForm, UnitForm
+from .models import AuditLog, Branch, Designation, FeatureFlag, Rank, Shift, SiteSetting, Unit
 from django.core.exceptions import PermissionDenied
 
 from .permissions import action_required, can
@@ -102,6 +102,12 @@ MASTERS = {
                "columns": [("name", "Shift"), ("code", "Code"), ("timing", "Timing"), ("min_strength", "Min. nafri"),
                            ("order", "Order"), ("is_active", "Active")],
                "help": "Morning, Evening, Night, General. Waqt aur rang badal sakte hain."},
+    "branches": {"model": Branch, "form": BranchForm, "title": "Branches", "icon": "layers",
+                 "columns": [("name", "Branch"), ("code", "Code"), ("order", "Order"), ("is_active", "Active")],
+                 "help": "Police-15 ki andaroni branches: Admin, Operation, IT waghaira."},
+    "designations": {"model": Designation, "form": DesignationForm, "title": "Designations", "icon": "user",
+                     "columns": [("name", "Designation"), ("order", "Order"), ("is_active", "Active")],
+                     "help": "Employee ki zimmedari / post (rank se alag): Incharge, Call Operator waghaira."},
     "units": {"model": Unit, "form": UnitForm, "title": "Units / Stations", "icon": "building",
               "columns": [("name", "Unit / Station"), ("district", "District"), ("is_active", "Active")],
               "help": "Woh units jahan se employee aaya ya jahan transfer hua."},

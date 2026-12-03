@@ -151,6 +151,36 @@ class Shift(models.Model):
         return ""
 
 
+class Branch(models.Model):
+    """Internal branch / section of Police-15 (Admin, Operation, IT ...)."""
+
+    name = models.CharField(max_length=80, unique=True)
+    code = models.CharField(max_length=10, blank=True)
+    order = models.PositiveSmallIntegerField(default=10)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "name"]
+        verbose_name_plural = "branches"
+
+    def __str__(self):
+        return self.name
+
+
+class Designation(models.Model):
+    """Duty / post held by an employee (Incharge, Call Operator ...), separate from rank."""
+
+    name = models.CharField(max_length=80, unique=True)
+    order = models.PositiveSmallIntegerField(default=10)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
 class Unit(models.Model):
     """Other police units / stations — where an employee came from or went to."""
 

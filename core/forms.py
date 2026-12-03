@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Rank, Shift, SiteSetting, Unit
+from .models import Branch, Designation, Rank, Shift, SiteSetting, Unit
 
 
 class DateInput(forms.DateInput):
@@ -54,6 +54,18 @@ class ShiftForm(StyledFormMixin, forms.ModelForm):
         fields = ["name", "code", "start_time", "end_time", "color", "min_strength", "order", "is_active"]
         widgets = {"start_time": TimeInput(), "end_time": TimeInput(),
                    "color": forms.TextInput(attrs={"type": "color"})}
+
+
+class BranchForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = Branch
+        fields = ["name", "code", "order", "is_active"]
+
+
+class DesignationForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        model = Designation
+        fields = ["name", "order", "is_active"]
 
 
 class UnitForm(StyledFormMixin, forms.ModelForm):

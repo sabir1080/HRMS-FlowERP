@@ -6,7 +6,7 @@ from django.db import models
 from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.utils import timezone
 
-from core.models import Rank, Shift, SiteSetting, TimeStampedModel, Unit
+from core.models import Branch, Designation, Rank, Shift, SiteSetting, TimeStampedModel, Unit
 
 cnic_validator = RegexValidator(r"^\d{5}-\d{7}-\d$", "CNIC ka format: 12345-1234567-1")
 mobile_validator = RegexValidator(r"^03\d{2}-\d{7}$", "Mobile ka format: 03XX-XXXXXXX")
@@ -111,6 +111,11 @@ class Employee(TimeStampedModel):
     belt_no = models.CharField("Belt / Badge no.", max_length=20, blank=True, db_index=True)
     personnel_no = models.CharField("Personnel no.", max_length=30, blank=True)
     rank = models.ForeignKey(Rank, on_delete=models.PROTECT, related_name="employees")
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, null=True, blank=True, related_name="employees",
+                               help_text="Police-15 ki kis branch mein hai (Admin, Operation ...).")
+    designation = models.ForeignKey(Designation, on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name="employees",
+                                    help_text="Zimmedari / post, maslan Incharge, Call Operator.")
     bps = models.PositiveSmallIntegerField("BPS", null=True, blank=True,
                                            help_text="Khali chhor dein to rank ka BPS istemal hoga.")
     date_of_joining = models.DateField("Date of joining (service)", null=True, blank=True)
@@ -151,6 +156,13 @@ class Employee(TimeStampedModel):
     @property
     def effective_bps(self):
         return self.bps or (self.rank.bps if self.rank_id else None)
+
+    @property
+    def posting_title(self):
+        """e.g. 'Incharge, Admin branch'."""
+        parts = [str(self.designation) if self.designation_id else "",
+                 f"{self.branch} branch" if self.branch_id else ""]
+        return ", ".join(p for p in parts if p)
 
     @property
     def age(self):
@@ -197,7 +209,7 @@ class Employee(TimeStampedModel):
         checks = [("photo", "Photo"), ("mobile", "Mobile"), ("date_of_birth", "Date of birth"),
                   ("blood_group", "Blood group"), ("belt_no", "Belt no."), ("father_name", "Father name"),
                   ("emergency_mobile", "Emergency contact"), ("date_of_joining", "Joining date"),
-                  ("shift_id", "Shift")]
+                  ("shift_id", "Shift"), ("branch_id", "Branch"), ("designation_id", "Designation")]
         return [label for f, label in checks if not getattr(self, f)]
 
 

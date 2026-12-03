@@ -2,7 +2,7 @@ from django import forms
 from django.utils import timezone
 
 from core.forms import StyledFormMixin
-from core.models import Rank, Shift
+from core.models import Branch, Designation, Rank, Shift
 
 
 def _year_choices():
@@ -18,6 +18,10 @@ class ReportFilterForm(StyledFormMixin, forms.Form):
     date_to = forms.DateField(label="To", required=False)
     year = forms.TypedChoiceField(label="Year", coerce=int, required=False, choices=_year_choices)
     rank = forms.ModelChoiceField(label="Rank", queryset=Rank.objects.all(), required=False, empty_label="Tamam ranks")
+    branch = forms.ModelChoiceField(label="Branch", queryset=Branch.objects.all(), required=False,
+                                    empty_label="Tamam branches")
+    designation = forms.ModelChoiceField(label="Designation", queryset=Designation.objects.all(), required=False,
+                                         empty_label="Tamam designations")
     shift = forms.ModelChoiceField(label="Shift", queryset=Shift.objects.all(), required=False,
                                    empty_label="Tamam shifts")
     reason = forms.ChoiceField(label="Reason", required=False)

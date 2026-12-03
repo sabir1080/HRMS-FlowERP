@@ -16,7 +16,7 @@ from .models import Employee, PostingStint
 
 def _filtered_employees(request):
     form = EmployeeFilterForm(request.GET or None, initial={"posting": "posted"})
-    qs = Employee.objects.with_posting().select_related("rank", "shift")
+    qs = Employee.objects.with_posting().select_related("rank", "shift", "branch", "designation")
     data = form.cleaned_data if form.is_valid() else {}
     posting = data.get("posting") or "posted"
     if posting == "posted":
@@ -31,7 +31,7 @@ def _filtered_employees(request):
         if len(digits) >= 4:
             cond |= Q(mobile__contains=digits[-7:]) | Q(cnic__contains=digits) | Q(alternate_mobile__contains=digits[-7:])
         qs = qs.filter(cond)
-    for field in ("rank", "shift", "service_status"):
+    for field in ("rank", "branch", "designation", "shift", "service_status"):
         if data.get(field):
             qs = qs.filter(**{field: data[field]})
     return form, qs.order_by("rank__order", "name")
@@ -42,12 +42,13 @@ def _filtered_employees(request):
 def employee_list(request):
     form, qs = _filtered_employees(request)
     if request.GET.get("export") == "xlsx" and is_enabled("excel_export", request):
-        rows = [[i, e.belt_no, e.rank.name, e.name, e.father_name, e.cnic, e.mobile, e.shift or "",
+        rows = [[i, e.belt_no, e.name, e.branch or "", e.designation or "", e.rank.name, e.father_name, e.cnic,
+                 e.mobile, e.shift or "",
                  e.current_posting_date, e.get_service_status_display()]
                 for i, e in enumerate(qs, 1)]
         audit.log("export", None, description=f"Employee list exported ({len(rows)} rows)")
-        return xlsx_response("Employee List", ["#", "Belt No", "Rank", "Name", "Father Name", "CNIC", "Mobile",
-                                               "Shift", "Posted Since", "Status"], rows)
+        return xlsx_response("Employee List", ["#", "Belt No", "Name", "Branch", "Designation", "Rank",
+                                               "Father Name", "CNIC", "Mobile", "Shift", "Posted Since", "Status"], rows)
     page = Paginator(qs, 25).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page", None)
@@ -60,7 +61,8 @@ def employee_list(request):
 @action_required("view")
 @feature_required("employees")
 def employee_detail(request, pk):
-    emp = get_object_or_404(Employee.objects.select_related("rank", "shift", "created_by", "updated_by"), pk=pk)
+    emp = get_object_or_404(Employee.objects.select_related("rank", "shift", "branch", "designation", "created_by",
+                                                     "updated_by"), pk=pk)
     stints = emp.stints.select_related("from_unit", "to_unit").order_by("-posting_date")
     enabled = request_features(request)
     module_tabs = []

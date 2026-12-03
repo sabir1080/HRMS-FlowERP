@@ -11,8 +11,8 @@ class PostingInline(admin.TabularInline):
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
-    list_display = ("name", "belt_no", "rank", "cnic", "mobile", "service_status")
-    list_filter = ("rank", "shift", "service_status")
+    list_display = ("name", "belt_no", "branch", "designation", "rank", "cnic", "mobile", "service_status")
+    list_filter = ("rank", "branch", "designation", "shift", "service_status")
     search_fields = ("name", "cnic", "belt_no", "mobile")
     inlines = [PostingInline]
 

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AuditLog, FeatureFlag, Rank, Shift, SiteSetting, Unit
+from .models import AuditLog, Branch, Designation, FeatureFlag, Rank, Shift, SiteSetting, Unit
 
 
 @admin.register(FeatureFlag)
@@ -26,5 +26,5 @@ class AuditLogAdmin(admin.ModelAdmin):
         return False
 
 
-admin.site.register([Rank, Shift, Unit, SiteSetting])
+admin.site.register([Rank, Shift, Branch, Designation, Unit, SiteSetting])
 admin.site.site_header = "Police-15 HRMS — Technical Admin"

@@ -6,7 +6,7 @@
   {% else %}<span class="profile-initials">{{ emp.name|initials }}</span>{% endif %}
   <div class="profile-main">
     <h2>{{ emp.name }}</h2>
-    <div class="sub">{{ emp.rank.name }}{% if emp.belt_no %} · Belt # {{ emp.belt_no }}{% endif %}</div>
+    <div class="sub">{{ emp.rank.name }}{% if emp.posting_title %} · {{ emp.posting_title }}{% endif %}{% if emp.belt_no %} · Belt # {{ emp.belt_no }}{% endif %}</div>
     <div class="profile-tags">
       {% if emp.shift %}<span class="badge plain">{{ emp.shift.name }} shift {{ emp.shift.timing }}</span>{% endif %}
       <span class="badge badge-{% status_tone emp.service_status %}">{{ emp.get_service_status_display }}</span>

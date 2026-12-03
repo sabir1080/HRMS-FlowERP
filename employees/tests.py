@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import User
-from core.models import FeatureFlag, Rank, Shift, Unit
+from core.models import Branch, Designation, FeatureFlag, Rank, Shift, Unit
 from reports.registry import REPORTS
 
 from .models import ContactHistory, Employee, PostingStint
@@ -134,3 +134,46 @@ class ViewTests(BaseCase):
         self.client.logout()
         r = self.client.get("/media/employees/photos/x.jpg")
         self.assertEqual(r.status_code, 302)
+
+
+class BranchDesignationTests(BaseCase):
+    def test_branch_designation_shown_and_filtered(self):
+        admin = Branch.objects.get(name="Admin")
+        ops = Branch.objects.get(name="Operation")
+        si = Rank.objects.get(short_name="SI")
+        ali = Employee.objects.create(name="Ali Ahmed", cnic="42101-1111111-1", rank=si, branch=admin,
+                                      designation=Designation.objects.get(name="Incharge"))
+        nadia = Employee.objects.create(name="Nadia", cnic="42101-2222222-2", rank=self.rank, branch=ops,
+                                        designation=Designation.objects.get(name="Call Operator"), gender="F")
+        self.assertEqual(ali.posting_title, "Incharge, Admin branch")
+
+        r = self.client.get(reverse("employee_list"), {"posting": "all", "branch": ops.pk})
+        self.assertContains(r, "Nadia")
+        self.assertContains(r, "Call Operator")
+        self.assertNotContains(r, "Ali Ahmed")
+
+        r = self.client.get(reverse("employee_detail", args=[ali.pk]))
+        self.assertContains(r, "Incharge")
+        self.assertContains(r, "Sub-Inspector")
+
+        r = self.client.get(reverse("employee_list"), {"posting": "all", "export": "xlsx"})
+        self.assertEqual(r.status_code, 200)
+
+        for e in (ali, nadia):
+            PostingStint.objects.create(employee=e, posting_date=date(2024, 1, 1))
+        r = self.client.get(reverse("report_view", args=["branch_list"]), {"branch": admin.pk})
+        self.assertContains(r, "Ali Ahmed")
+        self.assertNotContains(r, "Nadia")
+
+    def test_master_pages(self):
+        for kind in ("branches", "designations"):
+            self.assertEqual(self.client.get(reverse("master_list_kind", args=[kind])).status_code, 200)
+        r = self.client.post(reverse("master_list_kind", args=["designations"]),
+                             {"name": "Wireless Operator", "order": 9, "is_active": "on"})
+        self.assertEqual(r.status_code, 302)
+        self.assertTrue(Designation.objects.filter(name="Wireless Operator").exists())
+
+    def test_form_saves_branch_designation(self):
+        r = self.client.get(reverse("employee_create"))
+        self.assertContains(r, 'name="branch"')
+        self.assertContains(r, 'name="designation"')
