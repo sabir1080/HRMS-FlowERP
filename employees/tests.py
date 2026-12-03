@@ -186,7 +186,7 @@ class BranchDesignationTests(BaseCase):
             "new_designation": "  gate   guard ", "post-posting_date": "2024-01-01"})
         self.assertEqual(r.status_code, 302, getattr(r, "context", None) and r.context["form"].errors)
         emp = Employee.objects.get(cnic="42101-3333333-3")
-        self.assertEqual(emp.designation.name, "gate guard")
+        self.assertEqual(emp.designation.name, "Gate Guard")
         # typing an existing name reuses it instead of making a duplicate
         r = self.client.post(reverse("employee_update", args=[emp.pk]), {
             "name": "Bilal Khan", "cnic": "42101-3333333-3", "rank": self.rank.pk, "gender": "M",
@@ -198,7 +198,7 @@ class BranchDesignationTests(BaseCase):
 
     def test_new_branch_typed_in_employee_form(self):
         data = {"name": "Sana", "cnic": "42101-4444444-4", "rank": self.rank.pk, "gender": "F",
-                "service_status": "active", "new_branch": " Welfare ", "post-posting_date": "2024-01-01"}
+                "service_status": "active", "new_branch": " welfare ", "post-posting_date": "2024-01-01"}
         self.assertEqual(self.client.post(reverse("employee_create"), data).status_code, 302)
         emp = Employee.objects.get(cnic="42101-4444444-4")
         self.assertEqual(emp.branch.name, "Welfare Branch")

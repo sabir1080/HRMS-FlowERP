@@ -107,6 +107,8 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
     @staticmethod
     def _master_name(field, text):
         name = " ".join((text or "").split())
+        if name.islower():
+            name = name.title()  # "call taker" -> "Call Taker"; mixed case (e.g. "IT Cell") is kept
         if field == "branch" and name and not name.lower().endswith("branch"):
             name = f"{name} Branch"  # "welfare" -> "welfare Branch", matching "Admin Branch" etc.
         return name
