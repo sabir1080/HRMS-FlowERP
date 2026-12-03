@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Apps</title>
+<meta name="theme-color" content="#0f6b5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Apps">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #f4f6f8; --surface: #ffffff; --fg: #17202a; --muted: #5b6875; --line: #dde3e9;
+  --accent: #0f6b5c; --accent-ink: #ffffff; --accent-soft: #e2f1ee;
+  --plat: #3b3f8f; --plat-soft: #e8e9f7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1418; --surface: #171e24; --fg: #e6ebef; --muted: #98a5b1; --line: #2a343d;
+    --accent: #4cc3ad; --accent-ink: #062a24; --accent-soft: #15312c;
+    --plat: #a4a8f5; --plat-soft: #24264a; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--fg); line-height: 1.45; font-size: 15px;
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+}
+.wrap {
+  max-width: 640px; margin: 0 auto; padding-block: 18px 28px; display: grid; gap: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+a { color: inherit; }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.top h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+#install { display: none; border: 0; background: var(--accent); color: var(--accent-ink); font: inherit; font-size: 13px;
+  font-weight: 600; padding: 7px 12px; border-radius: 999px; cursor: pointer; }
+.site { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: var(--accent); color: var(--accent-ink); border-radius: 14px; padding: 16px 18px; text-decoration: none; }
+.site b { font-size: 21px; display: block; letter-spacing: -0.01em; }
+.site span { font-size: 13px; opacity: 0.85; }
+.site .go { font-weight: 600; font-size: 14px; background: var(--accent-ink); color: var(--accent); padding: 7px 14px;
+  border-radius: 999px; opacity: 1; }
+#q { width: 100%; font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--fg); }
+.list { display: grid; gap: 10px; min-width: 0; }
+.label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 4px 2px 0; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.row.star { border-color: var(--accent); }
+.name { flex: 1 1 160px; min-width: 0; }
+.name b { font-size: 16px; display: block; }
+.name small { color: var(--muted); font-size: 12.5px; }
+.btns { display: flex; gap: 6px; }
+.btns a { text-decoration: none; font-size: 13px; font-weight: 600; padding: 8px 12px; border-radius: 8px; white-space: nowrap; }
+.u { background: var(--accent-soft); color: var(--accent); }
+.p { background: var(--plat-soft); color: var(--plat); }
+.off { font-size: 12px; color: var(--muted); padding: 8px 4px; }
+.empty { color: var(--muted); text-align: center; padding: 14px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; font-size: 13.5px; }
+summary { cursor: pointer; font-weight: 600; }
+details ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); display: grid; gap: 4px; }
+code { font-size: 12.5px; background: var(--bg); border-radius: 4px; padding: 0 4px; color: var(--fg); }
+.foot { font-size: 12px; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>My Apps</h1>
+    <button id="install" type="button">Install karein</button>
+  </div>
+
+  <a class="site" href="https://techflowminds.onrender.com/" target="_blank" rel="noopener">
+    <div><b>TechFlow Minds</b><span>techflowminds.onrender.com · Company website</span></div>
+    <span class="go">Website kholein</span>
+  </a>
+
+  <input id="q" type="search" placeholder="Project dhoondein..." aria-label="Project dhoondein">
+
+  <div class="label">Projects</div>
+  <div id="list" class="list"></div>
+
+  <details>
+    <summary>Demo logins</summary>
+    <ul>
+      <li>MedFlowERP: org <code>demo</code>, <code>owner@demo.pk</code> / <code>Demo@12345</code></li>
+      <li>RestaurantERP: code <code>lahoridarbar</code>, <code>owner</code> / <code>Demo@12345</code></li>
+      <li>Police-15: <code>demo_admin</code> / <code>Demo@12345</code> (seed_demo --with-users ke baad)</li>
+      <li>EduFlowERP: code <code>demo</code>, <code>admin</code> / <code>demo1234</code></li>
+      <li>Platform passwords: Render ki Environment settings mein</li>
+    </ul>
+  </details>
+
+  <div class="foot">Free server: pehli dafa khulne mein 1 minute lag sakta hai.</div>
+</div>
+
+<script>
+// ---- Apne projects yahan badlein / add karein. Har project: naam, chhoti tafseel, user link, platform link.
+const PROJECTS = [
+  { name: "MedFlowERP", about: "Hospital", star: true,
+    user: "https://medflowerp-web.onrender.com/login",
+    platform: "https://medflowerp-web.onrender.com/platform/login" },
+  { name: "RestaurantERP", about: "Restaurant / POS",
+    user: "https://restauranterp.onrender.com/accounts/login/",
+    platform: "https://restauranterp.onrender.com/platform/overview/" },
+  { name: "TradeFlow ERP", about: "Trading / distribution",
+    user: "https://tradeflow-demo.onrender.com/signin",
+    platform: "https://tradeflow-demo.onrender.com/platform/" },
+  { name: "Police-15 HRMS", about: "Employees, leave, haazri, payroll",
+    user: "https://police15-hrms.onrender.com/login/",
+    platform: "https://police15-hrms.onrender.com/admin/" },
+  { name: "EduFlowERP", about: "School / institute",
+    user: "https://schoolms-web-vzpe.onrender.com/login/?code=demo",
+    platform: "" },
+];
+
+const list = document.getElementById("list");
+function link(cls, href, text) {
+  const a = document.createElement("a");
+  a.className = cls; a.href = href; a.target = "_blank"; a.rel = "noopener"; a.textContent = text;
+  return a;
+}
+function render(filter) {
+  const f = (filter || "").trim().toLowerCase();
+  list.replaceChildren();
+  const shown = PROJECTS.filter(p => !f || (p.name + " " + p.about).toLowerCase().includes(f));
+  for (const p of shown) {
+    const row = document.createElement("div");
+    row.className = "row" + (p.star ? " star" : "");
+    const name = document.createElement("div");
+    name.className = "name";
+    const b = document.createElement("b"); b.textContent = p.name;
+    const s = document.createElement("small"); s.textContent = p.about;
+    name.append(b, s);
+    const btns = document.createElement("div");
+    btns.className = "btns";
+    if (p.user) btns.append(link("u", p.user, "User"));
+    if (p.platform) btns.append(link("p", p.platform, "Platform"));
+    else { const o = document.createElement("span"); o.className = "off"; o.textContent = "Platform —"; btns.append(o); }
+    row.append(name, btns);
+    list.append(row);
+  }
+  if (!shown.length) {
+    const e = document.createElement("div"); e.className = "empty"; e.textContent = "Koi project nahi mila.";
+    list.append(e);
+  }
+}
+document.getElementById("q").addEventListener("input", e => render(e.target.value));
+render("");
+
+// ---- Install button (Chrome / Edge on Android and desktop). iPhone: Share → Add to Home Screen.
+let deferred = null;
+const btn = document.getElementById("install");
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; btn.style.display = "inline-block"; });
+btn.addEventListener("click", async () => {
+  if (!deferred) return;
+  deferred.prompt();
+  await deferred.userChoice;
+  deferred = null; btn.style.display = "none";
+});
+window.addEventListener("appinstalled", () => { btn.style.display = "none"; });
+
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
