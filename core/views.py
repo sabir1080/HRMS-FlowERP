@@ -107,7 +107,7 @@ MASTERS = {
                  "help": "Police-15 ki branches: Admin, Operation, Reader, Training, Deployment, Security. Nayi branch yahan add karein."},
     "designations": {"model": Designation, "form": DesignationForm, "title": "Designations", "icon": "user",
                      "columns": [("name", "Designation"), ("order", "Order"), ("is_active", "Active")],
-                     "help": "Employee ki zimmedari / post (rank se alag): Incharge, Call Operator waghaira."},
+                     "help": "Employee ki zimmedari / post (rank se alag): Incharge, Operator, Ardali, Khakroob, Electrician waghaira."},
     "units": {"model": Unit, "form": UnitForm, "title": "Units / Stations", "icon": "building",
               "columns": [("name", "Unit / Station"), ("district", "District"), ("is_active", "Active")],
               "help": "Woh units jahan se employee aaya ya jahan transfer hua."},

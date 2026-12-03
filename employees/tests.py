@@ -184,3 +184,9 @@ class BranchMasterTests(TestCase):
         self.assertEqual(list(Branch.objects.filter(is_active=True).values_list("name", flat=True)),
                          ["Admin Branch", "Operation Branch", "Reader Branch", "Training Branch",
                           "Deployment Branch", "Security Branch"])
+
+    def test_designations_seeded(self):
+        names = set(Designation.objects.filter(is_active=True).values_list("name", flat=True))
+        for n in ("Incharge", "Operator", "Ardali (Orderly)", "Khakroob (Sweeper)", "Generator Operator",
+                  "Electrician"):
+            self.assertIn(n, names)
