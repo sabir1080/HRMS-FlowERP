@@ -25,6 +25,11 @@ def normalize_cnic(value: str) -> str:
 
 
 class EmployeeForm(StyledFormMixin, forms.ModelForm):
+    new_designation = forms.CharField(
+        label="Ya nayi designation likhein", required=False, max_length=80,
+        widget=forms.TextInput(attrs={"placeholder": "Maslan: Wireless Incharge"}),
+        help_text="List mein na ho to yahan likhein; master file mein khud shamil ho jayegi.")
+
     class Meta:
         model = Employee
         exclude = ["created_by", "updated_by"]
@@ -37,7 +42,7 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
     SECTIONS = [
         ("Personal", "user", ["name", "father_name", "cnic", "date_of_birth", "gender", "blood_group",
                               "domicile", "qualification", "photo"]),
-        ("Service", "badge", ["belt_no", "personnel_no", "rank", "bps", "branch", "designation", "date_of_joining", "shift",
+        ("Service", "badge", ["belt_no", "personnel_no", "rank", "bps", "branch", "designation", "new_designation", "date_of_joining", "shift",
                               "service_status"]),
         ("Contact", "phone", ["mobile", "alternate_mobile", "whatsapp", "email", "emergency_name",
                               "emergency_relation", "emergency_mobile", "present_address", "permanent_address"]),
@@ -91,6 +96,18 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
 
     def clean_emergency_mobile(self):
         return self._clean_mobile("emergency_mobile")
+
+    def clean(self):
+        cleaned = super().clean()
+        name = " ".join((cleaned.get("new_designation") or "").split())
+        if name and not self.errors:
+            existing = Designation.objects.filter(name__iexact=name).first()
+            if existing and not existing.is_active:
+                existing.is_active = True
+                existing.save(update_fields=["is_active"])
+            cleaned["designation"] = existing or Designation.objects.create(name=name, order=100)
+            self.instance.designation = cleaned["designation"]
+        return cleaned
 
     def clean_name(self):
         return " ".join((self.cleaned_data.get("name") or "").split()).title()

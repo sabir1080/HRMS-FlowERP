@@ -177,6 +177,24 @@ class BranchDesignationTests(BaseCase):
         r = self.client.get(reverse("employee_create"))
         self.assertContains(r, 'name="branch"')
         self.assertContains(r, 'name="designation"')
+        self.assertContains(r, 'name="new_designation"')
+
+    def test_new_designation_typed_in_employee_form(self):
+        r = self.client.post(reverse("employee_create"), {
+            "name": "Bilal Khan", "cnic": "42101-3333333-3", "rank": self.rank.pk, "gender": "M",
+            "service_status": "active", "branch": Branch.objects.get(name="Security Branch").pk,
+            "new_designation": "  gate   guard ", "post-posting_date": "2024-01-01"})
+        self.assertEqual(r.status_code, 302, getattr(r, "context", None) and r.context["form"].errors)
+        emp = Employee.objects.get(cnic="42101-3333333-3")
+        self.assertEqual(emp.designation.name, "gate guard")
+        # typing an existing name reuses it instead of making a duplicate
+        r = self.client.post(reverse("employee_update", args=[emp.pk]), {
+            "name": "Bilal Khan", "cnic": "42101-3333333-3", "rank": self.rank.pk, "gender": "M",
+            "service_status": "active", "new_designation": "ELECTRICIAN"})
+        self.assertEqual(r.status_code, 302)
+        emp.refresh_from_db()
+        self.assertEqual(emp.designation.name, "Electrician")
+        self.assertEqual(Designation.objects.filter(name__iexact="electrician").count(), 1)
 
 
 class BranchMasterTests(TestCase):
