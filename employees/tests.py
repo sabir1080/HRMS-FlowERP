@@ -169,9 +169,9 @@ class BranchDesignationTests(BaseCase):
         for kind in ("branches", "designations"):
             self.assertEqual(self.client.get(reverse("master_list_kind", args=[kind])).status_code, 200)
         r = self.client.post(reverse("master_list_kind", args=["designations"]),
-                             {"name": "Wireless Operator", "order": 9, "is_active": "on"})
+                             {"name": "Test Designation", "order": 9, "is_active": "on"})
         self.assertEqual(r.status_code, 302)
-        self.assertTrue(Designation.objects.filter(name="Wireless Operator").exists())
+        self.assertTrue(Designation.objects.filter(name="Test Designation").exists())
 
     def test_form_saves_branch_designation(self):
         r = self.client.get(reverse("employee_create"))
