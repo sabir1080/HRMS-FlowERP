@@ -183,4 +183,4 @@ class BranchMasterTests(TestCase):
     def test_police15_branches_seeded(self):
         self.assertEqual(list(Branch.objects.filter(is_active=True).values_list("name", flat=True)),
                          ["Admin Branch", "Operation Branch", "Reader Branch", "Training Branch",
-                          "Deployment Branch"])
+                          "Deployment Branch", "Security Branch"])
