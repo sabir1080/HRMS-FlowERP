@@ -28,3 +28,7 @@ general change ("har jaga", "sab software mein"), add it to this list in every a
    receipts, README, ads, videos, docs), compare it with these. If the owner or any file gives a different one
    (for example `0345 323 2545`, `wa.me/93...`, `sabir1212@yahoo.com`, `tradeflowsoftwares@gmail.com`, a
    `*.onrender.com` or `*.workers.dev` address as the company website), stop and alert the owner before using it.
+9. **Ad / promo videos credit TechFlow Minds.** Every product ad or promo video says near the start
+   "TechFlow Minds pesh karte hain..." (on screen: TechFlow Minds logo + "TechFlow Minds presents") and ends with
+   "<Product>, by TechFlow Minds" (spoken and on screen with the TechFlow Minds logo), along with the official
+   WhatsApp number and TechFlowMinds.com.
