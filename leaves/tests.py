@@ -199,8 +199,8 @@ class LeaveViewTests(LeaveBase):
                            ("employee_detail", [self.emp.pk])]:
             self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 200, name)
         r = self.client.get(reverse("leave_balance_api") + f"?employee={self.emp.pk}")
-        # CL, EL, ML: Maternity is not offered for a male employee.
-        self.assertEqual([b["code"] for b in r.json()["balances"]], ["CL", "EL", "ML"])
+        # Maternity is not offered for a male employee; Paternity is.
+        self.assertEqual([b["code"] for b in r.json()["balances"]], ["CL", "EL", "ML", "PAT"])
 
     def test_leave_reports(self):
         for key, rep in REPORTS.items():
@@ -256,3 +256,20 @@ class MaternityTests(LeaveBase):
         self.assertEqual(balance(self.emp, mat), Decimal("0"))      # male: no credit
         with self.assertRaises(ValidationError):
             self.make(mat, date(self.y, 1, 2), date(self.y, 1, 5))  # self.emp is male
+
+
+    def test_paternity_for_male_only(self):
+        from django.core.exceptions import ValidationError
+
+        pat = LeaveType.objects.get(code="PAT")
+        self.assertEqual(balance(self.emp, pat), Decimal("30"))
+        app = self.make(pat, date(self.y, 1, 2), date(self.y, 1, 8))
+        self.assertEqual(balance(self.emp, pat), Decimal("23"))
+        her = Employee.objects.create(name="Sana Bibi", cnic="42101-3333334-2", rank=Rank.objects.first(),
+                                      gender="F")
+        PostingStint.objects.create(employee=her, posting_date=date(self.y - 2, 1, 1))
+        app = LeaveApplication(employee=her, leave_type=pat, start_date=date(self.y, 1, 2),
+                               end_date=date(self.y, 1, 3))
+        with self.assertRaises(ValidationError):
+            app.full_clean()
+            services.save_application(app)
