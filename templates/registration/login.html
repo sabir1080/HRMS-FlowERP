@@ -20,6 +20,7 @@
     <small style="color:#6b7fa3">{{ site.org_subtitle }}</small>
   </section>
   <section class="login-form-wrap">
+    <div class="login-theme">{% include "partials/theme_toggle.html" %}</div>
     <form method="post" class="login-card" novalidate>
       {% csrf_token %}
       <h2>Khush aamdeed</h2>

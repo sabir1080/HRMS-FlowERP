@@ -577,3 +577,91 @@ input.input.file { padding: 7px; }
   .pstat { border-color: #cbd5e1; }
   a { color: inherit; }
 }
+
+/* ------------------------------------------------------------------ powered-by footer (prints) */
+.powered-by { margin-top: 18px; padding-top: 10px; border-top: 1px dashed var(--border-strong);
+              text-align: center; font-size: 12px; line-height: 1.6; color: var(--muted); }
+.powered-by b { color: var(--text); }
+.powered-by.print-only { display: none; }
+@media print {
+  .powered-by { color: #334155; border-top-color: #94a3b8; break-inside: avoid; }
+  .powered-by b { color: #0f172a; }
+  .powered-by.print-only { display: block; }
+}
+
+/* ------------------------------------------------------------------ theme toggle */
+.theme-toggle .theme-ic-sun { display: none; }
+html[data-theme="dark"] .theme-toggle .theme-ic-sun { display: block; }
+html[data-theme="dark"] .theme-toggle .theme-ic-moon { display: none; }
+.login-form-wrap { position: relative; }
+.login-theme { position: absolute; top: 20px; right: 20px; }
+
+/* ------------------------------------------------------------------ dark mode
+   Screen only: printed pages and PDFs always stay light. */
+@media screen {
+  html[data-theme="dark"] {
+    color-scheme: dark;
+    --blue-700: #93c5fd;
+    --blue-600: #3b82f6;
+    --blue-100: #1e3a6b;
+    --blue-50:  #132544;
+    --gold-100: #3d3210;
+
+    --bg: #0b1220;
+    --surface: #121b2e;
+    --surface-2: #17223a;
+    --border: #24314d;
+    --border-strong: #34446a;
+    --text: #e6ecf7;
+    --text-2: #c3cde0;
+    --muted: #8d9bb8;
+    --faint: #66748f;
+
+    --good: #4ade80;       --good-bg: #12351f;
+    --warning: #facc15;    --warning-bg: #3a2f0b;
+    --serious: #fb923c;    --serious-bg: #3d2210;
+    --critical: #f87171;   --critical-bg: #3f1616;
+    --neutral: #a3b1c9;    --neutral-bg: #1d2840;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .4);
+    --shadow: 0 1px 3px rgba(0, 0, 0, .45), 0 6px 18px rgba(0, 0, 0, .3);
+    --shadow-lg: 0 12px 40px rgba(0, 0, 0, .6);
+  }
+  html[data-theme="dark"] .topbar { background: rgba(11, 18, 32, .86); }
+  html[data-theme="dark"] .btn-primary { color: #fff; }
+  html[data-theme="dark"] .btn-danger { background: #dc2626; color: #fff; }
+  html[data-theme="dark"] .btn-good { background: #16a34a; color: #fff; }
+  html[data-theme="dark"] .btn-warn { background: var(--surface); border-color: #7c3a12; }
+  html[data-theme="dark"] .btn-dark { background: #24314d; }
+  html[data-theme="dark"] .btn-primary:hover, html[data-theme="dark"] .bar-row:hover .bar-fill { background: #2563eb; }
+  html[data-theme="dark"] .seg-P input:checked + span, html[data-theme="dark"] .stint.open .stint-dot,
+  html[data-theme="dark"] .switch input:checked + .switch-track { background: #16a34a; }
+  html[data-theme="dark"] .seg-A input:checked + span, html[data-theme="dark"] [style*="background:var(--critical)"] { background: #dc2626 !important; }
+  html[data-theme="dark"] .table tbody tr:hover td { background: #182540; }
+  html[data-theme="dark"] .badge-gold,
+  html[data-theme="dark"] .feature-row.planned .feature-icon { color: #fcd34d; }
+  html[data-theme="dark"] .input:hover { border-color: #46578a; }
+  html[data-theme="dark"] .has-error .input { background: #2a1416; }
+  html[data-theme="dark"] .switch-track { background: #34446a; }
+  html[data-theme="dark"] .alert-error { border-color: #7f1d1d; color: #fecaca; }
+  html[data-theme="dark"] .alert-info { color: #bfdbfe; }
+  html[data-theme="dark"] .alert-warning { border-color: #713f12; color: #fde68a; }
+  html[data-theme="dark"] .stint.open .stint-card { border-color: #166534; background: linear-gradient(180deg, #10291b, var(--surface)); }
+  html[data-theme="dark"] .report-card:hover { border-color: #2c4f8a; }
+  html[data-theme="dark"] .shift-card.short { border-color: #7f1d1d; }
+  html[data-theme="dark"] .roster td.lv .code,
+  html[data-theme="dark"] .duty-day .code.lv { background: repeating-linear-gradient(45deg, #1e3a6b, #1e3a6b 3px, #121b2e 3px, #121b2e 6px) !important; }
+  html[data-theme="dark"] .roster td.today, html[data-theme="dark"] .roster th.today,
+  html[data-theme="dark"] .duty-day.today { background: #2b2410; }
+  html[data-theme="dark"] .roster .wk { background: #0f1828; }
+  html[data-theme="dark"] .roster td.na { background: repeating-linear-gradient(-45deg, #121b2e, #121b2e 4px, #1a2540 4px, #1a2540 5px); }
+  html[data-theme="dark"] .payslip-net { background: #0b1f44; }
+  html[data-theme="dark"] .login-page { background: var(--bg); }
+  /* inline light colours used in a few templates */
+  html[data-theme="dark"] [style*="#fffbeb"] { background: #2b2410 !important; border-color: #713f12 !important; }
+  html[data-theme="dark"] [style*="#f6fef9"] { background: linear-gradient(180deg, #10291b, var(--surface)) !important; }
+  html[data-theme="dark"] [style*="background:#eef2f7"] { background: #1d2840 !important; color: #8d9bb8 !important; }
+  html[data-theme="dark"] [style*="background:#cbd5e1"] { background: #34446a !important; color: #e6ecf7 !important; }
+  html[data-theme="dark"] [style*="#dbeafe"] { background: repeating-linear-gradient(45deg, #1e3a6b, #1e3a6b 2px, #121b2e 2px, #121b2e 4px) !important; }
+  html[data-theme="dark"] [style*="color:#8a6508"] { color: #fcd34d !important; }
+}

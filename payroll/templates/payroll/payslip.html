@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% load humanize %}
 {% block breadcrumbs %}{% if perm.view or editable %}<div class="crumbs"><a href="{% url 'payroll_run' slip.run.pk %}">Payroll {{ slip.run.month|date:"F Y" }}</a> /</div>{% endif %}{% endblock %}
 {% block heading %}Payslip{% endblock %}
+{% block print_footer %}{% endblock %}
 {% block content %}
 <div class="page-head no-print">
   <p>{% if slip.run.is_final %}<span class="badge badge-good">Finalized</span>{% else %}<span class="badge badge-warning">Draft</span>{% endif %}</p>
@@ -40,6 +41,7 @@
     </div>
     <div class="payslip-net"><span>Net tankhwah</span><strong>Rs {{ slip.net|intcomma }}</strong></div>
     {% if setting.payslip_note %}<p class="muted" style="margin-top:10px;font-size:12px">{{ setting.payslip_note }}</p>{% endif %}
+    {% include "partials/powered_by.html" %}
   </div>
 </div>
 

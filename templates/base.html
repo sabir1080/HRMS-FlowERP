@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ page_title|default:"Dashboard" }}{% endblock %} · {{ site.org_name }} HRMS</title>
   <link rel="icon" href="{% static 'img/logo.svg' %}" type="image/svg+xml">
+  <script>(function(){try{var t=localStorage.getItem("hrms-theme");if(!t){t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   {% block head %}{% endblock %}
 </head>
@@ -51,6 +52,7 @@
           <input type="hidden" name="posting" value="all">
         </form>
         {% endif %}
+        {% include "partials/theme_toggle.html" %}
         <details class="user-menu">
           <summary>
             <span class="avatar">{{ user.initials }}</span>
@@ -80,11 +82,13 @@
         </div>
       {% endif %}
       {% block content %}{% endblock %}
+      {% block print_footer %}{% include "partials/powered_by.html" with print_only=1 %}{% endblock %}
     </main>
   </div>
 </div>
 {% endblock %}
 <script src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'js/theme.js' %}" defer></script>
 <script src="{% static 'js/password-eye.js' %}" defer></script>
 <script src="{% static 'js/recent-login.js' %}" defer></script>
 {% block scripts %}{% endblock %}

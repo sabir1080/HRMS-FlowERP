@@ -46,6 +46,11 @@ Django par bana hua system. Office ke server par chalta hai, **internet ke bagha
 - **Reports:** Salary sheet, Bank advice, Head-wise summary, Annual salary register, Month-to-month change, Adhoore pay profiles. Salary sheet Excel aur print bhi.
 - **Privacy:** tankhwah sirf Super Admin, Admin aur Clerk dekh sakte hain. Viewer ko payroll nazar nahi aata.
 
+## Aam sahuliyat
+- **Light / Dark mode:** upar wale bar mein chaand/suraj ka button (login page par bhi). Pasand isi computer par yaad rehti hai. Print aur PDF hamesha light (safed) mein niklte hain.
+- **Print footer:** har print/PDF aur payslip ke aakhir mein ***HRMS-FlowERP*** - powered by: TechFlowMinds.com w.a: 0345 323 1545
+- **Delete ya Inactive:** Leave types, Pay heads aur Users ab hataye ja sakte hain. Jis cheez ka purana record ho (chhutti, payslip, login), woh delete nahi hoti balke Inactive/Disabled ho jati hai, aur Edit karke "Active" tick karne se wapas aa jati hai.
+
 ## Pehli dafa setup (server computer par)
 ```bat
 cd G:\Sbr\App\HRMS-FlowERP

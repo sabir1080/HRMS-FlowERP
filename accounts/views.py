@@ -1,6 +1,9 @@
 from django.contrib import messages
 from django.contrib.auth import views as auth_views
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from core.models import AuditLog
 
 from core.permissions import action_required
 
@@ -41,3 +44,27 @@ def user_form(request, pk=None):
         "form": form, "object": instance,
         "page_title": "Edit User" if instance else "New User",
     })
+
+
+@require_POST
+@action_required("settings")
+def user_delete(request, pk):
+    """Delete a user who never did anything; a user with history is disabled instead (can be re-enabled)."""
+    user = get_object_or_404(User, pk=pk)
+    if user == request.user:
+        messages.error(request, "Aap apna account khud delete nahi kar sakte.")
+        return redirect("user_list")
+    if user.is_superuser and not request.user.is_superuser:
+        messages.error(request, "Is account ko sirf system owner hata sakta hai.")
+        return redirect("user_list")
+    if user.last_login or AuditLog.objects.filter(user=user).exists():
+        if user.is_active:
+            user.is_active = False
+            user.save(update_fields=["is_active"])
+        messages.warning(request, f"'{user.username}' ka purana record (login / tabdeeliyan) mojood hai, is liye delete ki "
+                                  "jagah Disabled kar diya gaya. Edit karke 'Active' tick karein to wapas chalu ho jayega.")
+    else:
+        name = user.username
+        user.delete()
+        messages.success(request, f"User '{name}' delete ho gaya.")
+    return redirect("user_list")

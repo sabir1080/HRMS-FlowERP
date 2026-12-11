@@ -173,3 +173,27 @@ class ViewTests(PayBase):
         other = run.payslips.get(employee=self.b)
         self.assertEqual(self.client.get(reverse("payslip_detail", args=[other.pk])).status_code, 403)
         self.assertEqual(self.client.get(reverse("my_portal")).status_code, 200)
+
+
+class PayHeadDeleteTests(PayBase):
+    def test_used_head_is_deactivated(self):
+        run = PayrollRun.objects.create(month=self.month)
+        services.generate(run)
+        hra = PayHead.objects.get(code="HRA")
+        self.client.post(reverse("pay_heads"), {"delete": hra.pk})
+        hra.refresh_from_db()
+        self.assertFalse(hra.is_active)
+
+    def test_unused_head_is_deleted(self):
+        h = PayHead.objects.create(name="Special Allowance", code="SPA", kind="allowance", value=100)
+        self.client.post(reverse("pay_heads"), {"delete": h.pk})
+        self.assertFalse(PayHead.objects.filter(pk=h.pk).exists())
+
+    def test_payslip_shows_powered_by_footer(self):
+        run = PayrollRun.objects.create(month=self.month)
+        services.generate(run)
+        slip = run.payslips.first()
+        html = self.client.get(reverse("payslip_detail", args=[slip.pk])).content.decode()
+        self.assertIn("<b><i>HRMS-FlowERP</i></b> - powered by:", html)
+        self.assertIn("TechFlowMinds.com w.a: 0345 323 1545", html)
+        self.assertEqual(html.count("powered by:"), 1)

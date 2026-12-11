@@ -281,8 +281,16 @@ def heads(request):
         sform = PaySettingForm(instance=setting)
     if request.method == "POST" and request.POST.get("delete"):
         h = get_object_or_404(PayHead, pk=request.POST["delete"])
-        h.delete()
-        messages.success(request, f"'{h.name}' hata diya gaya. Purani payslips par koi asar nahi.")
+        if PayslipLine.objects.filter(head=h).exists():
+            # Already used on payslips: keep it for history, just switch it off.
+            if h.is_active:
+                h.is_active = False
+                h.save(update_fields=["is_active"])
+            messages.warning(request, f"'{h.name}' purani payslips mein istemal ho chuka hai, is liye delete ki jagah "
+                                      "Inactive kar diya gaya. Edit karke 'Active' tick karein to wapas aa jayega.")
+        else:
+            h.delete()
+            messages.success(request, f"'{h.name}' hata diya gaya.")
         return redirect("pay_heads")
     form = PayHeadForm(request.POST if request.POST.get("form") == "head" else None, instance=edit)
     if request.method == "POST" and request.POST.get("form") == "head" and form.is_valid():

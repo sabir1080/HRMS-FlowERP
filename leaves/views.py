@@ -420,6 +420,20 @@ def leave_types(request):
     edit = get_object_or_404(LeaveType, pk=request.GET["edit"]) if request.GET.get("edit") else None
     if request.GET.get("new"):
         edit = None
+    if request.method == "POST" and request.POST.get("delete"):
+        t = get_object_or_404(LeaveType, pk=request.POST["delete"])
+        if t.entries.exists() or t.applications.exists():
+            # Has ledger history: hide it instead of deleting so balances and leave cards stay correct.
+            if t.is_active:
+                t.is_active = False
+                t.save(update_fields=["is_active"])
+            messages.warning(request, f"'{t.name}' ka record (chhutti / balance) mojood hai, is liye delete ki jagah "
+                                      "Inactive kar di gayi. Edit karke 'Active' tick karein to wapas aa jayegi.")
+        else:
+            name = t.name
+            t.delete()
+            messages.success(request, f"Leave type '{name}' delete ho gayi.")
+        return redirect("leave_types")
     form = LeaveTypeForm(request.POST or None, instance=edit)
     if request.method == "POST" and form.is_valid():
         t = form.save()

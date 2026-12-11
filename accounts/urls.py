@@ -9,4 +9,5 @@ urlpatterns = [
     path("settings/users/", views.user_list, name="user_list"),
     path("settings/users/new/", views.user_form, name="user_create"),
     path("settings/users/<int:pk>/edit/", views.user_form, name="user_update"),
+    path("settings/users/<int:pk>/delete/", views.user_delete, name="user_delete"),
 ]
