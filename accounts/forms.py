@@ -8,7 +8,24 @@ from .models import User
 
 
 class LoginForm(StyledFormMixin, AuthenticationForm):
-    pass
+    def clean(self):
+        from django.conf import settings
+
+        from core import security
+
+        username = self.cleaned_data.get("username", "")
+        if username and security.is_locked(username):
+            raise forms.ValidationError(
+                f"Bohat dafa ghalat password. Yeh account {settings.LOGIN_LOCK_MINUTES} minute ke liye band hai. "
+                "Baad mein koshish karein ya Super Admin se rabta karein.", code="locked")
+        try:
+            cleaned = super().clean()
+        except forms.ValidationError:
+            if username:
+                security.record_failure(username)
+            raise
+        security.clear_failures(username)
+        return cleaned
 
 
 class UserForm(StyledFormMixin, forms.ModelForm):

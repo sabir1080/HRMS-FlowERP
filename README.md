@@ -74,20 +74,16 @@ Office ke doosre computer Chrome/Edge mein office network wala address kholein.
 > Windows Firewall pehli dafa ijazat maange to **Private network** ki ijazat dein.
 > Server computer ko har roz on karte hi system chalane ke liye `start_server.bat` ka shortcut `shell:startup` folder mein rakh dein.
 
-## Internet par kholna (optional)
-Sab se aasaan aur mehfooz tareeqa **Cloudflare Tunnel** hai. Is mein router mein port kholne ki zarurat nahi aur HTTPS khud mil jata hai.
-1. Server par `cloudflared` install karein aur tunnel ko `http://localhost:8000` par point karein.
-2. `.env` file banayein (`.env.example` copy karein) aur likhein:
-   ```
-   CSRF_TRUSTED_ORIGINS=https://aap-ka-address.example.com
-   HTTPS=true
-   ```
-3. Server dobara chalayein.
+## Sirf office network (hifazat)
+Yeh police ka data hai, is liye system **sirf office ke network** par chalta hai. Poori aasan hidayat: **[OFFICE_SETUP.md](OFFICE_SETUP.md)**.
+- **Network lock:** software sirf office network (private address: `192.168.x.x`, `10.x.x.x`, `172.16-31.x.x`) ke computers ko jawab deta hai. Bahar se aane wale ko "Access denied" milta hai. Apna network aur tang karna ho to `.env` mein `ALLOWED_NETWORKS=192.168.1.0/24`.
+- **Firewall:** `firewall_setup.bat` (Run as administrator) port 8000 sirf office network ke liye kholta hai.
+- **Login lock:** 5 dafa ghalat password par woh username 15 minute ke liye band.
+- **Auto logout:** 30 minute koi kaam na ho to khud logout.
+- **Internet par na kholein:** router mein port forwarding, Cloudflare Tunnel, ngrok, AnyDesk/TeamViewer server par na lagayein.
 
-Internet band ho jaye to bhi office network par system chalta rehta hai.
-
-## Render par (cloud) chalana
-`render.yaml` mojood hai. Web service free plan par chalti hai aur database Neon par hai.
+## Cloud demo (sirf farzi data)
+`render.yaml` sirf client ko **demo** dikhane ke liye hai. Is par **kabhi asal data na dalein.** Web service free plan par chalti hai aur database Neon par hai.
 - Render service ke **Environment** mein `DATABASE_URL` = Neon ka connection string (`postgresql://...?sslmode=require`).
 - `ADMIN_USERNAME` / `ADMIN_PASSWORD`: pehla Super Admin khud ban jata hai, agar pehle se koi na ho.
 - Free plan: 15 minute koi na aaye to service so jati hai (pehli dafa khulne mein ~1 minute). Photos aur certificates har deploy par mit jate hain, kyunke free plan mein disk nahi hoti.

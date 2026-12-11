@@ -62,6 +62,19 @@ if RENDER_HOST:
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
     os.environ.setdefault("HTTPS", "true")
 
+# ---------------------------------------------------------------- Office network only
+# The system answers only computers on the office network (private addresses). A request from
+# anywhere else gets "Access denied", even if someone opens a port on the router by mistake.
+# Turned off automatically on the cloud demo (Render), which must never hold real data.
+LAN_ONLY = env_bool("LAN_ONLY", not RENDER_HOST)
+ALLOWED_NETWORKS = env_list(
+    "ALLOWED_NETWORKS", "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16")
+# Logged-in screen left alone this long -> logged out (0 = off).
+IDLE_LOGOUT_MINUTES = int(env("IDLE_LOGOUT_MINUTES", "30"))
+# Wrong password this many times -> that username is locked for LOGIN_LOCK_MINUTES.
+LOGIN_MAX_ATTEMPTS = int(env("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_LOCK_MINUTES = int(env("LOGIN_LOCK_MINUTES", "15"))
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -82,6 +95,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.security.LanOnlyMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -89,6 +103,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "core.security.IdleLogoutMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.CurrentUserMiddleware",
 ]
@@ -202,8 +217,7 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
-# Turn on HTTPS=true when the system is exposed to the internet behind HTTPS
-# (e.g. Cloudflare Tunnel or a reverse proxy).
+# HTTPS=true only for the cloud demo behind HTTPS. The office system is never put on the internet.
 if env_bool("HTTPS", False):
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
