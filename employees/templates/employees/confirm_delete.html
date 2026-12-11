@@ -1,5 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
+{% if links %}
+<div class="card" style="max-width:620px">
+  <div class="card-body">
+    <div class="alert alert-error"><svg class="ic"><use href="#i-alert"/></svg>
+      <div><strong>{{ emp.name }} ({{ emp.rank }})</strong> ka record delete nahi ho sakta, kyun ke yeh in records ke saath munsalik hai:
+        <ul style="margin:6px 0 0 18px">{% for l in links %}<li>{{ l }}</li>{% endfor %}</ul>
+        <p style="margin-top:8px">Agar yeh employee ab yahan nahi hai to <strong>Transfer</strong> darj karein, ya Edit karke <strong>Service status</strong> badlein (Retired, Resigned...). Record history ke liye mehfooz rahega.</p></div>
+    </div>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'employee_detail' emp.pk %}">Wapas</a>
+  </div>
+</div>
+{% else %}
 <form method="post" class="card" style="max-width:620px">{% csrf_token %}
   <div class="card-body">
     <div class="alert alert-error"><svg class="ic"><use href="#i-alert"/></svg>
@@ -16,4 +30,5 @@
     <button class="btn btn-danger" type="submit"><svg class="ic"><use href="#i-trash"/></svg> Delete permanently</button>
   </div>
 </form>
+{% endif %}
 {% endblock %}

@@ -129,14 +129,10 @@ def master_list(request, kind="ranks"):
         edit_obj = get_object_or_404(model, pk=request.GET["edit"])
 
     if request.method == "POST" and request.POST.get("delete"):
-        from .usage import deactivated_message, delete_or_deactivate
+        from .usage import try_delete
 
-        obj = get_object_or_404(model, pk=request.POST["delete"])
-        result, used = delete_or_deactivate(obj)
-        if result == "deleted":
-            messages.success(request, f"'{obj}' delete ho gaya.")
-        else:
-            messages.warning(request, deactivated_message(obj, used))
+        deleted, msg = try_delete(get_object_or_404(model, pk=request.POST["delete"]))
+        (messages.success if deleted else messages.error)(request, msg)
         return redirect("master_list_kind", kind=kind)
 
     form = cfg["form"](request.POST or None, instance=edit_obj)

@@ -116,7 +116,11 @@ def employee_update(request, pk):
 @feature_required("employees")
 def employee_delete(request, pk):
     emp = get_object_or_404(Employee, pk=pk)
-    if request.method == "POST":
+    links = employee_links(emp)
+    if links:
+        if request.method == "POST":
+            messages.error(request, "Yeh employee doosre records ke saath munsalik hai, delete nahi ho sakta.")
+    elif request.method == "POST":
         if request.POST.get("confirm_cnic", "").strip() != emp.cnic:
             messages.error(request, "Tasdeeq ke liye sahi CNIC likhein.")
         else:
@@ -124,7 +128,25 @@ def employee_delete(request, pk):
             emp.delete()
             messages.success(request, f"'{name}' ka record delete kar diya gaya.")
             return redirect("employee_list")
-    return render(request, "employees/confirm_delete.html", {"emp": emp, "page_title": "Delete Employee"})
+    return render(request, "employees/confirm_delete.html", {"emp": emp, "links": links,
+                                                            "page_title": "Delete Employee"})
+
+
+def employee_links(emp):
+    """Records that keep an employee from being deleted (leaves, attendance, payslips, login account...).
+
+    Postings, mobile history, roster plan, rotation, pay profile and automatic leave credits belong to the
+    employee record itself and go with it.
+    """
+    from attendance.models import EmployeeRotation, RosterEntry
+    from core.usage import linked_records
+    from leaves.models import LeaveEntry
+    from payroll.models import EmployeePay
+
+    from .models import ContactHistory
+
+    return linked_records(emp, ignore=(PostingStint, ContactHistory, EmployeeRotation, RosterEntry, EmployeePay,
+                                       LeaveEntry))
 
 
 # ------------------------------------------------------------------ Postings / transfers

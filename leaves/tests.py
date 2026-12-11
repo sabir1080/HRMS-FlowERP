@@ -229,12 +229,12 @@ class LeaveViewTests(LeaveBase):
 
 
 class LeaveTypeDeleteTests(LeaveBase):
-    def test_type_with_history_is_deactivated_not_deleted(self):
+    def test_type_with_history_is_not_deleted(self):
         self.assertTrue(self.CL.entries.exists())
-        r = self.client.post(reverse("leave_types"), {"delete": self.CL.pk})
-        self.assertRedirects(r, reverse("leave_types"))
-        self.CL.refresh_from_db()
-        self.assertFalse(self.CL.is_active)
+        r = self.client.post(reverse("leave_types"), {"delete": self.CL.pk}, follow=True)
+        self.assertTrue(LeaveType.objects.filter(pk=self.CL.pk, is_active=True).exists())
+        self.assertContains(r, "munsalik")
+        self.assertContains(r, "leave ledger")
 
     def test_unused_type_is_deleted(self):
         t = LeaveType.objects.create(name="Study Leave", code="SL", credit_method="manual")
@@ -289,12 +289,11 @@ class ApprovalStepDeleteTests(LeaveBase):
         app.status, app.current_step = LeaveApplication.Status.PENDING, step
         app.save()
         self.client.post(url, {"delete": step.pk})
-        step.refresh_from_db()
-        self.assertTrue(step.is_active)                       # a request is waiting at this level
+        self.assertTrue(ApprovalStep.objects.filter(pk=step.pk, is_active=True).exists())  # request waiting
 
         app.status, app.current_step = LeaveApplication.Status.APPROVED, None
         app.save()
         ApprovalAction.objects.create(application=app, step=step, step_name=step.name, action="approve")
-        self.client.post(url, {"delete": step.pk})
-        step.refresh_from_db()
-        self.assertFalse(step.is_active)                      # history kept, level switched off
+        r = self.client.post(url, {"delete": step.pk}, follow=True)
+        self.assertTrue(ApprovalStep.objects.filter(pk=step.pk, is_active=True).exists())  # history
+        self.assertContains(r, "munsalik")

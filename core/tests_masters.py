@@ -49,24 +49,39 @@ class MasterCrudTests(TestCase):
             self.client.post(url, {"delete": obj.pk})
             self.assertFalse(model.objects.filter(pk=obj.pk).exists(), kind)
 
-    def test_in_use_is_deactivated_not_deleted(self):
+    def test_in_use_is_not_deleted(self):
         for kind, obj in [("ranks", self.rank), ("shifts", self.shift), ("branches", self.emp.branch),
                           ("work", self.emp.work_nature), ("units", self.unit)]:
             r = self.client.post(reverse("master_list_kind", args=[kind]), {"delete": obj.pk}, follow=True)
             obj.refresh_from_db()
-            self.assertFalse(obj.is_active, kind)
-            self.assertContains(r, "Inactive kar diya")
+            self.assertTrue(obj.is_active, kind)              # untouched
+            self.assertContains(r, "delete nahi ho sakta")
+            self.assertContains(r, "munsalik")
+        r = self.client.post(reverse("master_list_kind", args=["units"]), {"delete": self.unit.pk}, follow=True)
+        self.assertContains(r, "1 posting / transfer")
         self.emp.refresh_from_db()
         # The employee keeps everything it had (the shift used to be cleared silently).
         self.assertEqual(self.emp.shift, self.shift)
         self.assertEqual(self.emp.rank, self.rank)
         self.assertEqual(self.emp.stints.get().from_unit, self.unit)
-        # Switched back on from Edit.
+        # It can still be switched off from Edit, and back on.
         url = reverse("master_list_kind", args=["shifts"])
-        self.client.post(f"{url}?edit={self.shift.pk}", {"name": "Night", "code": "N", "color": "#4f46e5",
-                                                          "min_strength": 0, "order": 3, "is_active": "on"})
+        data = {"name": "Night", "code": "N", "color": "#4f46e5", "min_strength": 0, "order": 3}
+        self.client.post(f"{url}?edit={self.shift.pk}", data)
+        self.shift.refresh_from_db()
+        self.assertFalse(self.shift.is_active)
+        self.client.post(f"{url}?edit={self.shift.pk}", dict(data, is_active="on"))
         self.shift.refresh_from_db()
         self.assertTrue(self.shift.is_active)
+
+    def test_roster_days_count_as_links_for_a_shift(self):
+        from attendance.models import RosterEntry
+
+        s = Shift.objects.create(name="Spare", code="S")
+        RosterEntry.objects.create(employee=self.emp, date=date(2026, 1, 1), shift=s)
+        r = self.client.post(reverse("master_list_kind", args=["shifts"]), {"delete": s.pk}, follow=True)
+        self.assertTrue(Shift.objects.filter(pk=s.pk).exists())
+        self.assertContains(r, "1 roster entry")
 
     def test_rotation_pattern_in_use_not_deleted(self):
         from attendance.models import EmployeeRotation, RotationPattern
@@ -79,3 +94,36 @@ class MasterCrudTests(TestCase):
         free = RotationPattern.objects.create(name="Free", sequence="E*6,O")
         self.client.post(reverse("roster_patterns"), {"delete": free.pk})
         self.assertFalse(RotationPattern.objects.filter(pk=free.pk).exists())
+
+
+class EmployeeDeleteTests(MasterCrudTests.__base__):
+    @classmethod
+    def setUpTestData(cls):
+        from core.features import sync_feature_flags
+
+        sync_feature_flags()
+        cls.su = User.objects.create_user("boss", password="x-Strong-pass-1", role="superadmin")
+        cls.rank = Rank.objects.get(short_name="PC")
+
+    def setUp(self):
+        self.client.force_login(self.su)
+
+    def _emp(self, cnic):
+        e = Employee.objects.create(name="Galat Entry", cnic=cnic, rank=self.rank)
+        PostingStint.objects.create(employee=e, posting_date=date(2024, 1, 1))
+        return e
+
+    def test_mistaken_employee_can_be_deleted(self):
+        e = self._emp("42101-9000001-1")
+        r = self.client.post(reverse("employee_delete", args=[e.pk]), {"confirm_cnic": e.cnic})
+        self.assertEqual(r.status_code, 302)
+        self.assertFalse(Employee.objects.filter(pk=e.pk).exists())
+
+    def test_employee_with_leave_or_login_is_kept(self):
+        e = self._emp("42101-9000002-1")
+        User.objects.create_user("emp1", password="x-Strong-pass-1", role="employee", employee=e)
+        r = self.client.get(reverse("employee_delete", args=[e.pk]))
+        self.assertContains(r, "munsalik")
+        self.assertNotContains(r, "Delete permanently")
+        self.client.post(reverse("employee_delete", args=[e.pk]), {"confirm_cnic": e.cnic})
+        self.assertTrue(Employee.objects.filter(pk=e.pk).exists())

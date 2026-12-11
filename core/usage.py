@@ -1,44 +1,55 @@
-"""Find out whether a record is still referred to by other records.
+"""Check whether a record is linked to other records before it is deleted.
 
-Used before deleting setup data (ranks, shifts, branches, patterns...): a record that is already in
-use is switched off (Inactive) instead of deleted, so old records keep their meaning and it can be
-switched back on later.
+The rule everywhere in HRMS: a record that other records point at is never deleted. The user
+gets a message naming what it is linked to, and can switch it off (Inactive) instead.
 """
-from django.db.models import ProtectedError
+from django.db import models
 
 
-def usage(obj) -> list[str]:
-    """Names of the kinds of records that point at obj, e.g. ['employee', 'roster entry']."""
-    found = []
-    for rel in obj._meta.related_objects:
-        if not (rel.one_to_many or rel.one_to_one or rel.many_to_many):
+def _label(model, n: int) -> str:
+    meta = model._meta
+    if n == 1:
+        return f"1 {meta.verbose_name}"
+    plural = str(meta.verbose_name_plural)
+    if plural.endswith("ys") and plural[-3:-2] not in "aeiou":   # Django's default "entrys" -> "entries"
+        plural = plural[:-2] + "ies"
+    return f"{n} {plural}"
+
+
+def linked_records(obj, ignore=()) -> list[str]:
+    """['12 employees', '340 roster entries', ...]: the records that point at obj.
+
+    ignore: related models that belong to obj itself and go with it (e.g. an employee's postings).
+    """
+    out = []
+    for rel in obj._meta.get_fields(include_hidden=True):
+        if not (rel.auto_created and not rel.concrete and rel.is_relation):
             continue
         model = rel.related_model
-        qs = model._default_manager.filter(**{rel.field.name: obj})
-        if qs.exists():
-            name = str(model._meta.verbose_name)
-            if name not in found:
-                found.append(name)
-    return found
+        if model is None or model._meta.auto_created or model in ignore:
+            continue   # auto through-tables of many-to-many fields are counted through the field itself
+        n = model._default_manager.filter(**{rel.field.name: obj}).count()
+        if n:
+            out.append(_label(model, n))
+    return out
 
 
-def delete_or_deactivate(obj):
-    """Delete obj, or switch it off if other records use it.
-
-    Returns ("deleted", []) or ("deactivated", [kinds of records using it]).
-    """
-    used = usage(obj)
-    if not used:
-        try:
-            obj.delete()
-            return "deleted", []
-        except ProtectedError as e:
-            used = sorted({str(o._meta.verbose_name) for o in e.protected_objects})
-    obj.is_active = False
-    obj.save(update_fields=["is_active"])
-    return "deactivated", used
+def blocked_message(obj, links, hint=None) -> str:
+    hint = hint or "Agar ab istemal nahi karna to Edit karke 'Active' ka tick hata dein (Inactive)."
+    return f"'{obj}' delete nahi ho sakta, kyun ke yeh in records ke saath munsalik hai: {', '.join(links)}. {hint}"
 
 
-def deactivated_message(obj, used) -> str:
-    return (f"'{obj}' istemal mein hai ({', '.join(used)}), is liye delete ki jagah Inactive kar diya. "
-            "Purana record waisa hi rahega. Edit se wapas Active kar sakte hain.")
+def try_delete(obj, ignore=(), hint=None):
+    """Delete obj only if nothing is linked to it. Returns (deleted: bool, message: str)."""
+    links = linked_records(obj, ignore)
+    if links:
+        return False, blocked_message(obj, links, hint)
+    name = str(obj)
+    try:
+        obj.delete()
+    except models.ProtectedError as e:
+        found = {}
+        for o in e.protected_objects:
+            found[type(o)] = found.get(type(o), 0) + 1
+        return False, blocked_message(obj, [_label(m, n) for m, n in found.items()], hint)
+    return True, f"'{name}' delete ho gaya."

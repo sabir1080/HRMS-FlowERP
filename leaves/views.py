@@ -24,7 +24,7 @@ from django.urls import reverse
 
 from .forms import (AdjustmentForm, ApprovalStepForm, CancelForm, LeaveApplicationForm, LeaveFilterForm,
                     LeaveTypeForm, SelfLeaveForm)
-from .models import (ApprovalAction, ApprovalStep, LeaveApplication, LeaveEntry, LeaveType, LeaveYear, balance, balances_for,
+from .models import (ApprovalStep, LeaveApplication, LeaveEntry, LeaveType, LeaveYear, balance, balances_for,
                      num)
 
 
@@ -240,20 +240,10 @@ def leave_approvals(request):
 def approval_steps(request):
     edit = get_object_or_404(ApprovalStep, pk=request.GET["edit"]) if request.GET.get("edit") else None
     if request.method == "POST" and request.POST.get("delete"):
-        from core.usage import deactivated_message
+        from core.usage import try_delete
 
-        step = get_object_or_404(ApprovalStep, pk=request.POST["delete"])
-        waiting = LeaveApplication.objects.filter(current_step=step, status=LeaveApplication.Status.PENDING).count()
-        if waiting:
-            messages.error(request, f"'{step.name}' par {waiting} darkhwast(ein) approval ka intezar kar rahi hain. "
-                                    "Pehle unka faisla karein, phir level hatayein.")
-        elif ApprovalAction.objects.filter(step=step).exists():
-            step.is_active = False
-            step.save(update_fields=["is_active"])
-            messages.warning(request, deactivated_message(step, ["approval history"]))
-        else:
-            step.delete()
-            messages.success(request, "Level hata diya gaya.")
+        deleted, msg = try_delete(get_object_or_404(ApprovalStep, pk=request.POST["delete"]))
+        (messages.success if deleted else messages.error)(request, msg)
         return redirect("leave_approval_steps")
     form = ApprovalStepForm(request.POST or None, instance=edit)
     if request.method == "POST" and form.is_valid():
@@ -436,18 +426,10 @@ def leave_types(request):
     if request.GET.get("new"):
         edit = None
     if request.method == "POST" and request.POST.get("delete"):
-        t = get_object_or_404(LeaveType, pk=request.POST["delete"])
-        if t.entries.exists() or t.applications.exists():
-            # Has ledger history: hide it instead of deleting so balances and leave cards stay correct.
-            if t.is_active:
-                t.is_active = False
-                t.save(update_fields=["is_active"])
-            messages.warning(request, f"'{t.name}' ka record (chhutti / balance) mojood hai, is liye delete ki jagah "
-                                      "Inactive kar di gayi. Edit karke 'Active' tick karein to wapas aa jayegi.")
-        else:
-            name = t.name
-            t.delete()
-            messages.success(request, f"Leave type '{name}' delete ho gayi.")
+        from core.usage import try_delete
+
+        deleted, msg = try_delete(get_object_or_404(LeaveType, pk=request.POST["delete"]))
+        (messages.success if deleted else messages.error)(request, msg)
         return redirect("leave_types")
     form = LeaveTypeForm(request.POST or None, instance=edit)
     if request.method == "POST" and form.is_valid():
