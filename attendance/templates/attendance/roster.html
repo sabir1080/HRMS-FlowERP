@@ -88,7 +88,7 @@
 <script>
 (function () {
   const pop = document.querySelector("[data-pop]");
-  const csrf = document.cookie.split("; ").find(c => c.startsWith("csrftoken="));
+  const csrf = "{{ csrf_token }}";
   let current = null;
   document.querySelectorAll("td.cell[data-emp]").forEach(td => td.addEventListener("click", e => {
     current = td;
@@ -104,7 +104,7 @@
     const td = current;
     fetch("{% url 'roster_cell' %}", {
       method: "POST",
-      headers: {"Content-Type": "application/json", "X-CSRFToken": csrf ? csrf.split("=")[1] : ""},
+      headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
       body: JSON.stringify({employee: td.dataset.emp, date: td.dataset.date, code: b.dataset.code})
     }).then(r => r.json()).then(d => {
       pop.hidden = true;

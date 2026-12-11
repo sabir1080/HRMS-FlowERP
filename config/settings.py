@@ -229,6 +229,10 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 # ---------------------------------------------------------------- Sessions & security
+# Own cookie names: other apps on this computer (e.g. another TechFlow Minds app on 127.0.0.1 with a
+# different port) share the same cookie jar, and Django's default "csrftoken"/"sessionid" would clash.
+SESSION_COOKIE_NAME = "hrms_sessionid"
+CSRF_COOKIE_NAME = "hrms_csrftoken"
 SESSION_COOKIE_AGE = 60 * 60 * 10  # 10 hours (one shift + margin)
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 X_FRAME_OPTIONS = "DENY"

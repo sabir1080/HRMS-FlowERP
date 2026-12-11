@@ -140,7 +140,7 @@ class StalePageTests(TestCase):
 
     def test_stale_login_form_returns_to_login(self):
         self.c.get("/login/")
-        self.c.cookies["csrftoken"] = "x" * 32   # token in the page no longer matches the cookie
+        self.c.cookies["hrms_csrftoken"] = "x" * 32   # token in the page no longer matches the cookie
         r = self.c.post("/login/", {"username": "a", "password": "b", "csrfmiddlewaretoken": "y" * 32})
         self.assertEqual(r.status_code, 302)
         self.assertEqual(r["Location"], "/login/")
