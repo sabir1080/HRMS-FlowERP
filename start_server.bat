@@ -1,5 +1,5 @@
 @echo off
-title Police-15 HRMS Server
+title Police-15, Calling Center, Airport, Karachi - HRMS Server
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
     echo Setting up for first time...

@@ -19,7 +19,7 @@ class EmployeesConfig(AppConfig):
         register_feature("employees", "Employee Record", "module",
                          "Employees ka mukammal record: personal, service, contact.", order=10)
         register_feature("postings", "Posting / Transfer", "module",
-                         "Police-15 par aamad aur rawangi ka record (kai dafa).", order=20)
+                         "Police-15, Calling Center par aamad aur rawangi ka record (kai dafa).", order=20)
         register_feature("contact_history", "Mobile number history", "feature",
                          "Mobile number badalne par purana number mehfooz rahe.", order=40)
         register_feature("employee_photo", "Employee photo", "feature",

@@ -4,7 +4,8 @@ Backup database + uploaded files into a single timestamped .zip.
     python manage.py backup               -> backups/police15-hrms-YYYYmmdd-HHMM.zip
     python manage.py backup --keep 30     -> keep only the newest 30 backups
 
-Schedule it daily with Windows Task Scheduler (see README).
+HRMS also makes one automatically every day, and the Super Admin can make one from
+Administration -> System.
 """
 import os
 import sqlite3
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.management import BaseCommand, CommandError, call_command
+from django.db import connection
 from django.utils import timezone
 
 
@@ -34,12 +36,14 @@ class Command(BaseCommand):
         with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zf:
             if db["ENGINE"].endswith("sqlite3"):
                 # Online-safe copy of the live SQLite database
+                # Use Django's own connection (works for the live file and the in-memory test database).
                 snap = Path(tmp) / "db.sqlite3"
-                src = sqlite3.connect(str(db["NAME"]))
+                if connection.in_atomic_block:
+                    raise CommandError("Backup cannot run inside a database transaction.")
+                connection.ensure_connection()
                 dst = sqlite3.connect(str(snap))
                 with dst:
-                    src.backup(dst)
-                src.close()
+                    connection.connection.backup(dst)
                 dst.close()
                 zf.write(snap, "db.sqlite3")
             # Always add a portable JSON dump as well

@@ -2,7 +2,7 @@
 {% block breadcrumbs %}<div class="crumbs"><a href="{% url 'leave_balances' %}">Leave Balances</a> /</div>{% endblock %}
 {% block heading %}Leave Card{% endblock %}
 {% block content %}
-<div class="print-header"><div><h1>{{ site.org_name }}: Leave Card</h1><small>{{ emp.name }} · {{ emp.rank }} · {{ year }}</small></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
+<div class="print-header"><div><h1>{{ site.org_name }}: Leave Card</h1>{% if site.district %}<div class="print-place">{{ site.district }}</div>{% endif %}<small>{{ emp.name }} · {{ emp.rank }} · {{ year }}</small></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
 
 <div class="page-head">
   <div class="person">

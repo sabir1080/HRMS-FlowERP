@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="alert alert-info"><svg class="ic"><use href="#i-info"/></svg>
+  <div>Yahan jin computers ka IP address likhenge, sirf wahi daftar ke network par Chrome mein HRMS khol sakenge.
+  Har shakhs apne <strong>login aur role</strong> ke mutabiq hi kaam kar sakega (maslan Viewer sirf dekh sakta hai).
+  List se bahar ka har computer aur internet: "Access denied".</div></div>
+
+{% if enabled and launcher and not bound %}
+<div class="alert alert-warning"><svg class="ic"><use href="#i-alert"/></svg><div>Switch on hai magar HRMS abhi restart nahi hua. Backup &amp; Update page se <strong>Restart</strong> dabayein.</div></div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-toggle"/></svg> Doosre computers se kholna</h2>
+      {% if enabled %}<span class="badge badge-good">On</span>{% else %}<span class="badge">Off</span>{% endif %}</div>
+    <div class="card-body" style="display:grid;gap:14px">
+      {% if enabled %}
+        <p>List ke <strong>{{ active_count }}</strong> active computer HRMS khol sakte hain. Woh Chrome mein yeh address likhein:</p>
+        {% for a in addresses %}<div class="mono" style="font-size:16px;font-weight:700">{{ a }}</div>{% empty %}
+          <p class="muted">Is computer ka network address nahi mila. Network cable / WiFi check karein.</p>{% endfor %}
+        <form method="post" action="{% url 'computers_toggle' %}" data-confirm="Band karein? Phir HRMS sirf isi computer par khulega.">{% csrf_token %}
+          <input type="hidden" name="on" value="0"><button class="btn btn-ghost"><svg class="ic"><use href="#i-power"/></svg> Band karein</button></form>
+      {% else %}
+        <p>Abhi HRMS <strong>sirf isi computer</strong> par khulta hai.</p>
+        <form method="post" action="{% url 'computers_toggle' %}" data-confirm="On karein? Neeche list wale computers HRMS khol sakenge. HRMS kuch second ke liye restart hoga.">{% csrf_token %}
+          <input type="hidden" name="on" value="1"><button class="btn btn-primary"><svg class="ic"><use href="#i-check"/></svg> On karein</button></form>
+      {% endif %}
+      <small class="muted">Yaad rahe: yeh computer on ho aur HRMS chal raha ho, tabhi doosre computer khol sakte hain.</small>
+    </div>
+  </div>
+
+  {% if windows %}
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-shield"/></svg> Windows Firewall</h2>
+      {% if firewall %}<span class="badge badge-good">Rule laga hua</span>{% elif firewall is False %}<span class="badge badge-warning">Rule nahi</span>{% endif %}</div>
+    <div class="card-body" style="display:grid;gap:12px">
+      <p>Har dafa list badalne ya switch on/off karne ke baad yeh button dabayein. Windows <strong>"Yes / No"</strong> poochega: <strong>Yes</strong> chunein.</p>
+      <ol class="muted" style="margin:0;padding-left:18px;font-size:13px">
+        <li>Yeh button <strong>isi (production) computer par baith kar</strong> dabayein, kyunke Windows ka sawal isi screen par aata hai.</li>
+        <li>Pehli dafa Windows "Allow access" bhi pooch sakta hai: <strong>Allow access</strong> dabayein, Cancel nahi.</li>
+      </ol>
+      <form method="post" action="{% url 'computers_firewall' %}">{% csrf_token %}
+        <button class="btn btn-ghost"><svg class="ic"><use href="#i-shield"/></svg> Firewall update karein</button></form>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card mt-lg">
+  <div class="card-head"><div><h2><svg class="ic"><use href="#i-grid"/></svg> Ijazat wale computers</h2>
+    <small class="muted">Kisi computer ka IP maloom karne ke liye: us computer par Windows+R, <span class="mono">cmd</span>, phir <span class="mono">ipconfig</span>: "IPv4 Address".</small></div>
+    <a class="btn btn-primary" href="?new=1#computer-form"><svg class="ic"><use href="#i-plus"/></svg> Computer add karein</a></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Computer</th><th>IP address</th><th>Status</th><th></th></tr></thead>
+    <tbody>{% for c in items %}
+      <tr>
+        <td><strong>{{ c.name }}</strong>{% if c.note %}<br><small class="muted">{{ c.note }}</small>{% endif %}</td>
+        <td class="mono">{{ c.ip }}</td>
+        <td>{% if c.is_active %}<span class="badge badge-good">Active</span>{% else %}<span class="badge">Band</span>{% endif %}</td>
+        <td class="right"><div class="actions" style="justify-content:flex-end">
+          <a class="btn btn-ghost btn-sm" href="?edit={{ c.pk }}#computer-form"><svg class="ic ic-sm"><use href="#i-edit"/></svg> Edit</a>
+          <form method="post" action="{% url 'computers_delete' c.pk %}" data-confirm="'{{ c.name }}' ko list se hatayein? Yeh computer HRMS nahi khol sakega.">{% csrf_token %}
+            <button class="btn btn-ghost btn-sm" aria-label="Delete"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form>
+        </div></td>
+      </tr>
+    {% empty %}<tr><td colspan="4"><div class="empty"><p>Abhi koi computer nahi. "Computer add karein" dabayein.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+
+{% if edit or request.GET.new or form.errors %}
+<form method="post" class="card mt-lg" id="computer-form" style="max-width:760px">{% csrf_token %}
+  <div class="card-head"><h2>{% if edit %}Edit: {{ edit.name }}{% else %}Naya computer{% endif %}</h2></div>
+  {% include "partials/non_field_errors.html" %}
+  <div class="form-section"><div class="form-grid cols-2">
+    {% include "partials/field.html" with field=form.name %}
+    {% include "partials/field.html" with field=form.ip %}
+    {% include "partials/field.html" with field=form.note %}
+    {% include "partials/field.html" with field=form.is_active %}
+  </div></div>
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="{% url 'computers' %}">Cancel</a>
+    <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Save</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}

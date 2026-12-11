@@ -106,7 +106,7 @@ def validate_application(app: LeaveApplication):
         covered = PostingStint.objects.filter(employee=emp, posting_date__lte=app.start_date).filter(
             Q(transfer_date__isnull=True) | Q(transfer_date__gte=app.end_date)).exists()
         if not covered:
-            raise ValidationError("Yeh employee in tamam dates mein Police-15 par posted nahi tha.")
+            raise ValidationError("Yeh employee in tamam dates mein Police-15, Calling Center par posted nahi tha.")
 
         current = balance(emp, lt)
         if app.pk:

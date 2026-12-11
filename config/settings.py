@@ -1,5 +1,5 @@
 """
-Police-15 HRMS settings.
+Police-15, Calling Center HRMS settings.
 
 Values can be overridden from a `.env` file in the project root (see `.env.example`).
 Everything (CSS, JS, icons, fonts) is served locally, so the system runs fully
@@ -53,14 +53,43 @@ def _secret_key() -> str:
 
 SECRET_KEY = _secret_key()
 DEBUG = env_bool("DEBUG", False)
+
+# Render.com (or similar cloud host) sets this automatically. Cloud = demo only, never real data.
+RENDER_HOST = env("RENDER_EXTERNAL_HOSTNAME")
+
+# ---------------------------------------------------------------- How the system is reached
+# SERVER_MODE=standalone (default): works only on the computer where it is installed.
+#   The server listens on 127.0.0.1 only, so no other computer can even reach it.
+# SERVER_MODE=network: other computers on the office network can open it too (see OFFICE_SETUP.md).
+SERVER_MODE = "network" if RENDER_HOST else env("SERVER_MODE", "standalone").strip().lower()
+STANDALONE = SERVER_MODE != "network"
+
+# Standalone: the address in the browser must be this computer's name, localhost or an office-network IP
+# (checked in core.security.LanOnlyMiddleware), which blocks DNS-rebinding tricks from other websites
+# while still letting the "Doosre Computers" open http://<this-computer-ip>:8000 even if that IP changes.
+# (Off while running the test suite, whose client uses the host name "testserver"; tested separately.)
+import sys as _sys
+
+LOCAL_HOST_CHECK = STANDALONE and not env("ALLOWED_HOSTS") and "test" not in _sys.argv[1:2]
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "*")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
-
-# Render.com (or similar cloud host) sets these automatically.
-RENDER_HOST = env("RENDER_EXTERNAL_HOSTNAME")
 if RENDER_HOST:
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
     os.environ.setdefault("HTTPS", "true")
+
+# ---------------------------------------------------------------- Address lock
+# Requests from any address outside ALLOWED_NETWORKS get "Access denied".
+# Standalone: this computer only. Network mode: private office addresses (narrow it in .env).
+# Turned off automatically on the cloud demo (Render).
+LAN_ONLY = env_bool("LAN_ONLY", not RENDER_HOST)
+ALLOWED_NETWORKS = env_list(
+    "ALLOWED_NETWORKS",
+    "127.0.0.0/8,::1/128" if STANDALONE else "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16")
+# Logged-in screen left alone this long -> logged out (0 = off).
+IDLE_LOGOUT_MINUTES = int(env("IDLE_LOGOUT_MINUTES", "30"))
+# Wrong password this many times -> that username is locked for LOGIN_LOCK_MINUTES.
+LOGIN_MAX_ATTEMPTS = int(env("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_LOCK_MINUTES = int(env("LOGIN_LOCK_MINUTES", "15"))
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -82,6 +111,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.security.LanOnlyMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -89,6 +119,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "core.security.IdleLogoutMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "core.middleware.CurrentUserMiddleware",
 ]
@@ -202,8 +233,7 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
-# Turn on HTTPS=true when the system is exposed to the internet behind HTTPS
-# (e.g. Cloudflare Tunnel or a reverse proxy).
+# HTTPS=true only for the cloud demo behind HTTPS. The office system is never put on the internet.
 if env_bool("HTTPS", False):
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True

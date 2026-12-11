@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}Pehli dafa setup{% endblock %}
+{% block body %}
+<div class="login-page">
+  <section class="login-art">
+    <div style="display:flex;align-items:center;gap:14px">
+      {% if site.logo %}<img src="{{ site.logo.url }}" alt="" width="52" height="52">{% else %}<img src="{% static 'img/logo.svg' %}" alt="" width="52" height="52">{% endif %}
+      <div><strong style="font-size:18px">{{ site.org_name }}</strong><div style="color:#8fa3c4;font-size:13px">{{ site.district }}</div></div>
+    </div>
+    <div>
+      <h1>Khush aamdeed!</h1>
+      <p>HRMS install ho gaya hai. Bas ek kaam baqi hai: sab se bara user, yaani <strong>Super Admin</strong>, banayein. Yeh user baqi sab users banayega aur system ki settings sambhalega.</p>
+      <div class="login-points">
+        <div><svg class="ic"><use href="#i-shield"/></svg> Yeh page sirf ek dafa aata hai</div>
+        <div><svg class="ic"><use href="#i-lock"/></svg> Password kagaz par likh kar mehfooz jagah rakhein</div>
+      </div>
+    </div>
+    <small style="color:#6b7fa3">{{ site.org_subtitle }}</small>
+  </section>
+  <section class="login-form-wrap">
+    <div class="login-theme">{% include "partials/theme_toggle.html" %}</div>
+    <form method="post" class="login-card" novalidate>
+      {% csrf_token %}
+      <h2>Super Admin banayein</h2>
+      <p class="muted" style="margin-bottom:20px">Pehli dafa setup</p>
+      {% include "partials/non_field_errors.html" %}
+      {% include "partials/field.html" with field=form.full_name %}
+      {% include "partials/field.html" with field=form.username %}
+      {% include "partials/field.html" with field=form.password1 %}
+      {% include "partials/field.html" with field=form.password2 %}
+      <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-check"/></svg> Super Admin banayein</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

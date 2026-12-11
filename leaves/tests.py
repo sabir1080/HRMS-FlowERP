@@ -225,3 +225,17 @@ class LeaveViewTests(LeaveBase):
         self.client.post(reverse("feature_control"), {"key": "leave", "enabled": "0"})
         self.assertEqual(self.client.get(reverse("leave_home")).status_code, 403)
         self.assertEqual(self.client.get(reverse("employee_detail", args=[self.emp.pk])).status_code, 200)
+
+
+class LeaveTypeDeleteTests(LeaveBase):
+    def test_type_with_history_is_deactivated_not_deleted(self):
+        self.assertTrue(self.CL.entries.exists())
+        r = self.client.post(reverse("leave_types"), {"delete": self.CL.pk})
+        self.assertRedirects(r, reverse("leave_types"))
+        self.CL.refresh_from_db()
+        self.assertFalse(self.CL.is_active)
+
+    def test_unused_type_is_deleted(self):
+        t = LeaveType.objects.create(name="Study Leave", code="SL", credit_method="manual")
+        self.client.post(reverse("leave_types"), {"delete": t.pk})
+        self.assertFalse(LeaveType.objects.filter(pk=t.pk).exists())

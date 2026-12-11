@@ -69,7 +69,10 @@
         <td>{% if t.allow_negative %}Warning{% else %}Block{% endif %}</td>
         <td>{% if t.requires_certificate %}Zaroori{% else %}—{% endif %}</td>
         <td>{% if t.is_active %}<span class="badge badge-good">Active</span>{% else %}<span class="badge">Inactive</span>{% endif %}</td>
-        <td class="right"><a class="btn btn-ghost btn-sm" href="?edit={{ t.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg> Edit</a></td>
+        <td class="right"><div class="actions" style="justify-content:flex-end">
+          <a class="btn btn-ghost btn-sm" href="?edit={{ t.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg> Edit</a>
+          <form method="post" data-confirm="'{{ t.name }}' hatayein? Agar is ka record mojood hai to sirf Inactive hogi.">{% csrf_token %}<input type="hidden" name="delete" value="{{ t.pk }}"><button class="btn btn-ghost btn-sm" aria-label="Delete"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form>
+        </div></td>
       </tr>
     {% endfor %}</tbody>
   </table></div>

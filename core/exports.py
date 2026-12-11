@@ -32,7 +32,7 @@ def xlsx_response(title, columns, rows, subtitle="", summary=None):
     ncols = max(len(columns), 1)
     thin = Side(style="thin", color="D0D7E2")
 
-    ws.append([f"{site.org_name} — {title}"])
+    ws.append([f"{site.full_name} — {title}"])
     ws.cell(1, 1).font = Font(bold=True, size=14, color="0B1F44")
     ws.append([subtitle or f"Generated: {timezone.localtime():%d-%m-%Y %H:%M}"])
     ws.cell(2, 1).font = Font(italic=True, color="5B6B85")

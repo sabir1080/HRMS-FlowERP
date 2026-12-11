@@ -2,7 +2,7 @@
 {% block breadcrumbs %}<div class="crumbs"><a href="{% url 'employee_list' %}">Employees</a> /</div>{% endblock %}
 {% block heading %}Employee Profile{% endblock %}
 {% block content %}
-<div class="print-header"><div><h1>{{ site.org_name }}: Employee Profile</h1><small>{{ site.org_subtitle }}</small></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
+<div class="print-header"><div><h1>{{ site.org_name }}: Employee Profile</h1>{% if site.district %}<div class="print-place">{{ site.district }}</div>{% endif %}<small>{{ site.org_subtitle }}</small></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
 
 <section class="profile-hero">
   {% if emp.photo and "employee_photo" in features %}<img class="profile-photo" src="{{ emp.photo.url }}" alt="{{ emp.name }}">
@@ -11,8 +11,8 @@
     <h2>{{ emp.name }}</h2>
     <div class="sub">{{ emp.rank.name }}{% if emp.belt_no %} · Belt # {{ emp.belt_no }}{% endif %}{% if emp.father_name %} · s/o {{ emp.father_name }}{% endif %}</div>
     <div class="profile-tags">
-      {% if current %}<span class="badge badge-good">Police-15 par posted · {{ current.posting_date|date:"d-m-Y" }} se</span>
-      {% else %}<span class="badge">Police-15 par posted nahi</span>{% endif %}
+      {% if current %}<span class="badge badge-good">Police-15, Calling Center par posted · {{ current.posting_date|date:"d-m-Y" }} se</span>
+      {% else %}<span class="badge">Police-15, Calling Center par posted nahi</span>{% endif %}
       <span class="badge badge-{% status_tone emp.service_status %}">{{ emp.get_service_status_display }}</span>
       {% if emp.shift %}<span class="badge plain">{{ emp.shift.name }} shift</span>{% endif %}
       {% if emp.blood_group %}<span class="badge plain">Blood {{ emp.blood_group }}</span>{% endif %}
@@ -20,7 +20,7 @@
   </div>
   <div class="profile-stats">
     <div class="pstat"><small>Mobile</small><strong>{{ emp.mobile|default:"—" }}</strong></div>
-    <div class="pstat"><small>Police-15 total</small><strong>{{ emp.total_p15_text }}</strong></div>
+    <div class="pstat"><small>Police-15, Calling Center total</small><strong>{{ emp.total_p15_text }}</strong></div>
     <div class="pstat"><small>Postings</small><strong>{{ stints|length }}</strong></div>
     {% if emp.retirement_date %}<div class="pstat"><small>Retirement</small><strong>{{ emp.retirement_date|date:"d-m-Y" }}</strong></div>{% endif %}
   </div>
@@ -100,7 +100,7 @@
 <div class="tab-panel" id="postings">
   <div class="card">
     <div class="card-head">
-      <div><h2><svg class="ic"><use href="#i-repeat"/></svg> Police-15 posting history</h2>
+      <div><h2><svg class="ic"><use href="#i-repeat"/></svg> Police-15, Calling Center posting history</h2>
         <small class="muted">{{ stints|length }} posting{{ stints|length|pluralize }} · kul muddat {{ emp.total_p15_text }}</small></div>
       {% if perm.edit %}<div class="actions">
         {% if current %}<a class="btn btn-warn btn-sm" href="{% url 'stint_transfer' emp.pk %}"><svg class="ic ic-sm"><use href="#i-arrow-out"/></svg> Transfer darj karein</a>

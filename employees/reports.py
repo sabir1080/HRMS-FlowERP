@@ -62,7 +62,7 @@ def strength_current(request, f):
 
 
 @report("strength_on_date", "Strength on a Date", STRENGTH, filters=["on_date"], icon="calendar", order=20,
-        description="Kisi bhi pichli tareekh ko Police-15 par kitni nafri posted thi (rank-wise).")
+        description="Kisi bhi pichli tareekh ko Police-15, Calling Center par kitni nafri posted thi (rank-wise).")
 def strength_on_date(request, f):
     on = f.get("on_date") or timezone.localdate()
     posted = Employee.objects.posted_on(on)
@@ -143,7 +143,7 @@ def age_service(request, f):
     summary = [("Total", len(rows))]
     if ages:
         summary += [("Average age", round(sum(ages) / len(ages), 1)), ("Youngest", min(ages)), ("Oldest", max(ages))]
-    return Result(["#", "Belt No", "Rank", "Name", "DOB", "Age", "Joining", "Service", "Police-15 Total"],
+    return Result(["#", "Belt No", "Rank", "Name", "DOB", "Age", "Joining", "Service", "Police-15, Calling Center Total"],
                   rows, summary=summary, numeric_cols=(5,))
 
 
@@ -158,7 +158,7 @@ def status_list(request, f):
     rows = [[i, e.belt_no, e.rank.name, emp_link(e), _status_badge(e),
              badge("Posted", "good") if e.is_posted else badge("Not posted"), e.mobile]
             for i, e in enumerate(qs.order_by("service_status", "rank__order", "name"), 1)]
-    return Result(["#", "Belt No", "Rank", "Name", "Status", "Police-15", "Mobile"], rows,
+    return Result(["#", "Belt No", "Rank", "Name", "Status", "Police-15, Calling Center", "Mobile"], rows,
                   summary=[("Total", len(rows))])
 
 
@@ -193,7 +193,7 @@ def mobile_changes(request, f):
 
 # ======================================================================= Posting / transfer
 @report("arrivals", "Arrivals Register (Aamad)", POST, filters=["date_from", "date_to", "rank"], icon="arrow-in",
-        order=10, description="Kisi muddat mein Police-15 par kaun aaya, kahan se aur kis order se.")
+        order=10, description="Kisi muddat mein Police-15, Calling Center par kaun aaya, kahan se aur kis order se.")
 def arrivals(request, f):
     qs = PostingStint.objects.select_related("employee__rank", "from_unit").filter(
         posting_date__gte=f["date_from"], posting_date__lte=f["date_to"])
@@ -208,7 +208,7 @@ def arrivals(request, f):
 
 
 @report("departures", "Departures Register (Rawangi)", POST, filters=["date_from", "date_to", "reason", "rank"],
-        icon="arrow-out", order=20, description="Kaun Police-15 se gaya, kahan, kis wajah se aur kitna arsa raha.")
+        icon="arrow-out", order=20, description="Kaun Police-15, Calling Center se gaya, kahan, kis wajah se aur kitna arsa raha.")
 def departures(request, f):
     qs = PostingStint.objects.select_related("employee__rank", "to_unit").filter(
         transfer_date__gte=f["date_from"], transfer_date__lte=f["date_to"])
@@ -276,12 +276,12 @@ def long_posting(request, f):
     rows = [[i, s.employee.belt_no, s.employee.rank.name, emp_link(s.employee), s.employee.shift or "",
              fmt(s.posting_date), s.duration, s.employee.total_p15_text]
             for i, s in enumerate(stints.order_by("posting_date"), 1)]
-    return Result(["#", "Belt No", "Rank", "Name", "Shift", "Posted Since", "Current Stay", "Police-15 Total"],
+    return Result(["#", "Belt No", "Rank", "Name", "Shift", "Posted Since", "Current Stay", "Police-15, Calling Center Total"],
                   rows, subtitle=f"{years} saal se zyada", summary=[("Total", len(rows))])
 
 
 @report("reposted", "Re-posted Employees", POST, filters=["min_count", "rank"], icon="repeat", order=60,
-        description="Jo Police-15 par 2 ya zyada dafa posted hue, tamam postings aur kul muddat ke saath.")
+        description="Jo Police-15, Calling Center par 2 ya zyada dafa posted hue, tamam postings aur kul muddat ke saath.")
 def reposted(request, f):
     min_count = f.get("min_count") or 2
     qs = _base(f).with_posting().filter(stint_count__gte=min_count).prefetch_related("stints").order_by(
@@ -311,7 +311,7 @@ def unit_movement(request, f):
 
 
 @report("employee_history", "Employee-wise Posting History", POST, filters=["rank", "service_status"],
-        icon="history", order=80, description="Har employee ki tamam postings, kul dafa aur Police-15 par kul muddat.")
+        icon="history", order=80, description="Har employee ki tamam postings, kul dafa aur Police-15, Calling Center par kul muddat.")
 def employee_history(request, f):
     qs = _base(f).with_posting().filter(stint_count__gte=1).prefetch_related("stints__from_unit", "stints__to_unit")
     if f.get("service_status"):

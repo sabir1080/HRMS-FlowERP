@@ -2,7 +2,7 @@
 {% block breadcrumbs %}<div class="crumbs"><a href="{% url 'report_index' %}">Reports</a> / {{ rep.group }}</div>{% endblock %}
 {% block content %}
 <div class="print-header">
-  <div><h1>{{ site.org_name }}: {{ rep.title }}</h1><small>{{ result.subtitle }}</small></div>
+  <div><h1>{{ site.org_name }}: {{ rep.title }}</h1>{% if site.district %}<div class="print-place">{{ site.district }}</div>{% endif %}<small>{{ result.subtitle }}</small></div>
   <small>Printed {{ generated|date:"d-m-Y H:i" }}</small>
 </div>
 

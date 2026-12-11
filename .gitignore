@@ -6,3 +6,7 @@ data/
 staticfiles/
 backups/
 *.sqlite3
+
+
+# installer build output
+/build/

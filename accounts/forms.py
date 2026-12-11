@@ -8,7 +8,24 @@ from .models import User
 
 
 class LoginForm(StyledFormMixin, AuthenticationForm):
-    pass
+    def clean(self):
+        from django.conf import settings
+
+        from core import security
+
+        username = self.cleaned_data.get("username", "")
+        if username and security.is_locked(username):
+            raise forms.ValidationError(
+                f"Bohat dafa ghalat password. Yeh account {settings.LOGIN_LOCK_MINUTES} minute ke liye band hai. "
+                "Baad mein koshish karein ya Super Admin se rabta karein.", code="locked")
+        try:
+            cleaned = super().clean()
+        except forms.ValidationError:
+            if username:
+                security.record_failure(username)
+            raise
+        security.clear_failures(username)
+        return cleaned
 
 
 class UserForm(StyledFormMixin, forms.ModelForm):
@@ -53,3 +70,39 @@ class UserForm(StyledFormMixin, forms.ModelForm):
         if commit:
             user.save()
         return user
+
+
+class FirstSetupForm(StyledFormMixin, forms.Form):
+    """Creates the first Super Admin on a fresh install (replaces the old create_admin.bat)."""
+
+    full_name = forms.CharField(label="Aap ka naam", max_length=120, required=False)
+    username = forms.CharField(label="Username", max_length=150,
+                               help_text="Login ke liye, maslan admin. Sirf angrezi huroof aur number.")
+    password1 = forms.CharField(label="Password", widget=forms.PasswordInput,
+                                help_text="Kam az kam 8 huroof. Isay kagaz par likh kar mehfooz rakhein.")
+    password2 = forms.CharField(label="Password dobara", widget=forms.PasswordInput)
+
+    def clean_username(self):
+        name = self.cleaned_data["username"].strip()
+        User.username_validator(name)
+        if User.objects.filter(username__iexact=name).exists():
+            raise forms.ValidationError("Yeh username pehle se mojood hai.")
+        return name
+
+    def clean(self):
+        cleaned = super().clean()
+        p1, p2 = cleaned.get("password1"), cleaned.get("password2")
+        if p1 and p2:
+            if p1 != p2:
+                self.add_error("password2", "Dono passwords ek jaise nahi hain.")
+            else:
+                try:
+                    password_validation.validate_password(p1, User(username=cleaned.get("username", "")))
+                except forms.ValidationError as e:
+                    self.add_error("password1", e)
+        return cleaned
+
+    def save(self):
+        d = self.cleaned_data
+        return User.objects.create_superuser(username=d["username"], password=d["password1"], email="",
+                                             full_name=d.get("full_name", ""), role=User.Role.SUPERADMIN)

@@ -117,7 +117,7 @@ class UnitChoiceMixin:
 
 
 class PostingForm(UnitChoiceMixin, StyledFormMixin, forms.ModelForm):
-    """New arrival at Police-15."""
+    """New arrival at Police-15, Calling Center."""
 
     new_from_unit = forms.CharField(label="Ya naya unit likhein", required=False,
                                     widget=forms.TextInput(attrs={"placeholder": "Maslan: PS Saddar"}))
@@ -133,7 +133,7 @@ class PostingForm(UnitChoiceMixin, StyledFormMixin, forms.ModelForm):
 
 
 class TransferForm(UnitChoiceMixin, StyledFormMixin, forms.ModelForm):
-    """Departure from Police-15 (closes the open posting)."""
+    """Departure from Police-15, Calling Center (closes the open posting)."""
 
     new_to_unit = forms.CharField(label="Ya naya unit likhein", required=False,
                                   widget=forms.TextInput(attrs={"placeholder": "Maslan: SSU Karachi"}))
@@ -172,7 +172,7 @@ class StintEditForm(UnitChoiceMixin, StyledFormMixin, forms.ModelForm):
 
 
 class EmployeeFilterForm(StyledFormMixin, forms.Form):
-    STATUS = [("posted", "Police-15 par posted"), ("transferred", "Transferred out"), ("all", "Sab")]
+    STATUS = [("posted", "Police-15, Calling Center par posted"), ("transferred", "Transferred out"), ("all", "Sab")]
 
     q = forms.CharField(required=False, widget=forms.TextInput(
         attrs={"placeholder": "Naam, CNIC, belt no. ya mobile...", "type": "search"}))

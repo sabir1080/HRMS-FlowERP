@@ -11,7 +11,7 @@
 <div class="card">
   <form class="filters" method="get">
     <div class="field grow"><label for="id_q">Search</label>{{ form.q }}</div>
-    <div class="field"><label>Police-15</label>{{ form.posting }}</div>
+    <div class="field"><label>Police-15, Calling Center</label>{{ form.posting }}</div>
     <div class="field"><label>Rank</label>{{ form.rank }}</div>
     <div class="field"><label>Shift</label>{{ form.shift }}</div>
     <div class="field"><label>Status</label>{{ form.service_status }}</div>
@@ -21,7 +21,7 @@
 
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Employee</th><th>Belt No</th><th>Rank</th><th>Shift</th><th>Mobile</th><th>Police-15</th><th>Status</th><th></th></tr></thead>
+      <thead><tr><th>Employee</th><th>Belt No</th><th>Rank</th><th>Shift</th><th>Mobile</th><th>Police-15, Calling Center</th><th>Status</th><th></th></tr></thead>
       <tbody>
       {% for e in page_obj %}
         <tr>
@@ -36,7 +36,7 @@
           <td>{% if e.shift %}<span class="chip"><span class="swatch" style="background:{{ e.shift.color }}"></span>{{ e.shift.name }}</span>{% else %}<span class="faint">—</span>{% endif %}</td>
           <td class="nowrap">{{ e.mobile|default:"—" }}</td>
           <td>{% if e.is_posted %}<span class="badge badge-good">Since {{ e.current_posting_date|date:"d-m-Y" }}</span>{% else %}<span class="badge">Transferred</span>{% endif %}
-              {% if e.stint_count > 1 %}<span class="badge badge-primary plain" title="Police-15 par {{ e.stint_count }} dafa posted">×{{ e.stint_count }}</span>{% endif %}</td>
+              {% if e.stint_count > 1 %}<span class="badge badge-primary plain" title="Police-15, Calling Center par {{ e.stint_count }} dafa posted">×{{ e.stint_count }}</span>{% endif %}</td>
           <td><span class="badge badge-{% status_tone e.service_status %}">{{ e.get_service_status_display }}</span></td>
           <td class="right"><a class="btn btn-ghost btn-sm" href="{% url 'employee_detail' e.pk %}">View <svg class="ic ic-sm"><use href="#i-chevron"/></svg></a></td>
         </tr>

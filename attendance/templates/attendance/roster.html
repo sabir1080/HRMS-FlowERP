@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="print-header"><div><h1>{{ site.org_name }}: Duty Roster {{ start|date:"F Y" }}</h1></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
+<div class="print-header"><div><h1>{{ site.org_name }}: Duty Roster {{ start|date:"F Y" }}</h1>{% if site.district %}<div class="print-place">{{ site.district }}</div>{% endif %}</div><small>Printed {% now "d-m-Y H:i" %}</small></div>
 <div class="page-head no-print">
   <form method="get" class="actions">
     <a class="btn btn-ghost btn-icon" href="?month={{ prev_m|date:'Y-m' }}{% if shift_f %}&shift={{ shift_f }}{% endif %}" title="Pichla mahina">‹</a>

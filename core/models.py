@@ -71,12 +71,18 @@ class AuditLog(models.Model):
         return f"{self.timestamp:%d-%m-%Y %H:%M} {self.user} {self.action} {self.object_repr}"
 
 
+DEFAULT_ORG_NAME = "Police-15, Calling Center"
+DEFAULT_DISTRICT = "Airport, Karachi"
+DEFAULT_REPORT_FOOTER = "Computer generated report — HRMS, Police-15, Calling Center, Airport, Karachi"
+
+
 class SiteSetting(models.Model):
     """Single-row organisation settings, editable by the Super Admin."""
 
-    org_name = models.CharField("Organisation name", max_length=120, default="Police-15")
+    org_name = models.CharField("Organisation name", max_length=120, default=DEFAULT_ORG_NAME)
     org_subtitle = models.CharField("Subtitle", max_length=160, default="HR & Leave Management System")
-    district = models.CharField(max_length=80, blank=True, default="")
+    district = models.CharField("Jagah / shehar (lambe naam mein)", max_length=80, blank=True,
+                                default=DEFAULT_DISTRICT)
     logo = models.ImageField(upload_to="branding/", blank=True)
     retirement_age = models.PositiveSmallIntegerField(default=60)
     retirement_alert_months = models.PositiveSmallIntegerField(
@@ -86,7 +92,10 @@ class SiteSetting(models.Model):
         "Long posting limit (years)", default=3,
         help_text="Is se zyada arse se posted log 'Long Posting' report mein aayenge.")
     report_footer = models.CharField(max_length=200, blank=True,
-                                     default="Computer generated report — Police-15 HRMS")
+                                     default=DEFAULT_REPORT_FOOTER)
+    remote_access = models.BooleanField(
+        "Doosre computers se kholna", default=False,
+        help_text="On karne par sirf 'Doosre Computers' ki list wale computers HRMS khol sakte hain.")
 
     CACHE_KEY = "site_setting"
 
@@ -95,6 +104,11 @@ class SiteSetting(models.Model):
 
     def __str__(self):
         return self.org_name
+
+    @property
+    def full_name(self):
+        """Long form for headings: "Police-15, Calling Center, Airport, Karachi"."""
+        return ", ".join(p for p in (self.org_name, self.district) if p)
 
     def save(self, *args, **kwargs):
         self.pk = 1
@@ -110,13 +124,51 @@ class SiteSetting(models.Model):
         return obj
 
 
+class AllowedComputer(models.Model):
+    """A computer (or range) on the office network that may open HRMS when remote access is on."""
+
+    name = models.CharField("Computer ka naam", max_length=80,
+                            help_text="Pehchan ke liye, maslan: Incharge Police-15 ka computer")
+    ip = models.CharField("IP address", max_length=50, unique=True,
+                          help_text="Maslan 192.168.1.35. Poora hissa: 192.168.1.0/24")
+    is_active = models.BooleanField("Active", default=True)
+    note = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "allowed computer"
+
+    def __str__(self):
+        return f"{self.name} ({self.ip})"
+
+    def clean(self):
+        import ipaddress
+
+        from django.core.exceptions import ValidationError
+
+        raw = (self.ip or "").strip()
+        try:
+            net = ipaddress.ip_network(raw, strict=False)
+        except ValueError:
+            raise ValidationError({"ip": "Sahi IP address likhein, maslan 192.168.1.35"})
+        if net.is_loopback:
+            raise ValidationError({"ip": "Yeh isi computer ka address hai; isay likhne ki zarurat nahi."})
+        if not net.is_private:
+            raise ValidationError({"ip": "Sirf daftar ke network ka address (192.168.x.x, 10.x.x.x, 172.16-31.x.x) "
+                                         "chalega. Internet ka address nahi."})
+        if net.num_addresses > 256:
+            raise ValidationError({"ip": "Itna bara hissa nahi. Zyada se zyada /24 (256 computers)."})
+        self.ip = str(net.network_address) if net.num_addresses == 1 else str(net)
+
+
 # ------------------------------------------------------------------ Master data
 class Rank(models.Model):
     name = models.CharField(max_length=60, unique=True)
     short_name = models.CharField(max_length=15, blank=True)
     bps = models.PositiveSmallIntegerField("BPS", null=True, blank=True)
     sanctioned_strength = models.PositiveIntegerField(
-        default=0, help_text="Police-15 par is rank ki manzoor shuda asamiyan (sanctioned posts).")
+        default=0, help_text="Police-15, Calling Center par is rank ki manzoor shuda asamiyan (sanctioned posts).")
     order = models.PositiveSmallIntegerField(default=10, help_text="Chhota number pehle (seniority order).")
     is_active = models.BooleanField(default=True)
 

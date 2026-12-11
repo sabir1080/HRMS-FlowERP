@@ -1,0 +1,102 @@
+name: Windows installer
+
+# Builds HRMS-Setup-<version>.exe and HRMS-update-<version>.zip on Windows, installs the setup
+# silently, runs the test suite with the bundled Python, starts the server and applies the update
+# zip once. On pushes to main the two files are published as a GitHub release.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Version
+        shell: pwsh
+        run: |
+          $v = "$(Get-Date -Format yyyy.MM.dd).$env:GITHUB_RUN_NUMBER"
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "Version $v"
+
+      - name: Build app folder, update zip and bundled Python
+        shell: pwsh
+        run: python installer/build.py --version $env:VERSION --out build --python-embed
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          if (Test-Path build\app\data) { throw "build\app\data must not be shipped" }
+          & $iscc "/DAppVersion=$env:VERSION" "/DBuildDir=..\build" installer\hrms.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+          Get-ChildItem build\*.exe, build\*.zip
+
+      - name: Install silently
+        shell: pwsh
+        run: |
+          $p = Start-Process "build\HRMS-Setup-$env:VERSION.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/DIR=C:\hrms-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup exit code $($p.ExitCode)" }
+          if (-not (Test-Path C:\hrms-test\python\pythonw.exe)) { throw "pythonw.exe missing" }
+          if (-not (Test-Path C:\hrms-test\app\run_server.py)) { throw "app missing" }
+
+      - name: Test suite with the bundled Python
+        shell: pwsh
+        working-directory: C:\hrms-test\app
+        run: |
+          C:\hrms-test\python\python.exe manage.py test --noinput
+          if ($LASTEXITCODE -ne 0) { throw "tests failed" }
+          Remove-Item -Recurse -Force data -ErrorAction SilentlyContinue
+
+      - name: Start HRMS, check setup page, apply the update zip
+        shell: pwsh
+        working-directory: C:\hrms-test\app
+        run: |
+          function Wait-Up {
+            for ($i = 0; $i -lt 60; $i++) {
+              try { $r = Invoke-WebRequest http://127.0.0.1:8000/setup/ -UseBasicParsing -TimeoutSec 3; return $r.StatusCode } catch { Start-Sleep 2 }
+            }
+            throw "HRMS did not start"
+          }
+          $s = Start-Process C:\hrms-test\python\pythonw.exe -ArgumentList 'run_server.py','--no-browser' -PassThru
+          Write-Host "setup page: $(Wait-Up)"
+          Stop-Process -Id $s.Id -Force; Start-Sleep 3
+          New-Item -ItemType Directory -Force data\pending | Out-Null
+          Copy-Item "$env:GITHUB_WORKSPACE\build\HRMS-update-$env:VERSION.zip" data\pending\update.zip
+          $s = Start-Process C:\hrms-test\python\pythonw.exe -ArgumentList 'run_server.py','--no-browser' -PassThru
+          Write-Host "after update: $(Wait-Up)"
+          $status = Get-Content data\system_status.json -Raw
+          Write-Host $status
+          if ($status -notmatch '"ok": true') { throw "update was not applied" }
+          if (-not (Get-ChildItem data\..\backups\*.zip -ErrorAction SilentlyContinue)) { Write-Host "no automatic backup yet" }
+          Stop-Process -Id $s.Id -Force
+          if (Test-Path data\logs\server.log) { Get-Content data\logs\server.log -Tail 20 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HRMS-${{ env.VERSION }}
+          path: |
+            build/HRMS-Setup-*.exe
+            build/HRMS-update-*.zip
+
+      - name: Publish release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "Pehli dafa: HRMS-Setup-$env:VERSION.exe chalayein.`nUpdate: HRMS mein Administration -> Backup & Update -> HRMS-update-$env:VERSION.zip chunein -> Update lagayein."
+          gh release create "v$env:VERSION" "build\HRMS-Setup-$env:VERSION.exe" "build\HRMS-update-$env:VERSION.zip" --title "HRMS $env:VERSION" --notes $notes

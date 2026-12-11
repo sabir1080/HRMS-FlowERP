@@ -1,10 +1,12 @@
-# Police-15 HRMS (HR, Leave, Attendance aur Payroll)
+# Police-15, Calling Center, Airport, Karachi
+
+**HRMS** (HR, Leave, Attendance aur Payroll)
 
 Django par bana hua system. Office ke server par chalta hai, **internet ke baghair** bhi poori tarah kaam karta hai (koi CDN ya online font nahi), aur zarurat ho to internet par bhi khola ja sakta hai.
 
 ## Abhi kya mojood hai (Phase 1)
 - **Employee Record:** personal, service, contact (mobile, alternate, WhatsApp, emergency), photo, mobile number ki history
-- **Posting / Transfer:** Police-15 par har aamad aur rawangi alag record. Ek employee kai dafa aa aur ja sakta hai; dates overlap nahi ho saktin
+- **Posting / Transfer:** Police-15, Calling Center par har aamad aur rawangi alag record. Ek employee kai dafa aa aur ja sakta hai; dates overlap nahi ho saktin
 - **Dashboard:** nafri, aamad/rawangi, retirement alerts, adhoore records, rank-wise aur shift-wise strength
 - **18 Reports:** Excel export aur Print/PDF ke saath
 - **Feature Control:** Super Admin har module, feature aur report on/off kar sakta hai
@@ -46,50 +48,39 @@ Django par bana hua system. Office ke server par chalta hai, **internet ke bagha
 - **Reports:** Salary sheet, Bank advice, Head-wise summary, Annual salary register, Month-to-month change, Adhoore pay profiles. Salary sheet Excel aur print bhi.
 - **Privacy:** tankhwah sirf Super Admin, Admin aur Clerk dekh sakte hain. Viewer ko payroll nazar nahi aata.
 
-## Pehli dafa setup (server computer par)
-```bat
-cd G:\Sbr\App\HRMS-FlowERP
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python manage.py migrate
-.venv\Scripts\python manage.py createsuperuser
-```
-`createsuperuser` se Super Admin ka username aur password banayein.
+## Aam sahuliyat
+- **Light / Dark mode:** upar wale bar mein chaand/suraj ka button (login page par bhi). Pasand isi computer par yaad rehti hai. Print aur PDF hamesha light (safed) mein niklte hain.
+- **Print footer:** har print/PDF aur payslip ke aakhir mein ***HRMS-FlowERP*** - powered by: TechFlowMinds.com w.a: 0345 323 1545
+- **Delete ya Inactive:** Leave types, Pay heads aur Users ab hataye ja sakte hain. Jis cheez ka purana record ho (chhutti, payslip, login), woh delete nahi hoti balke Inactive/Disabled ho jati hai, aur Edit karke "Active" tick karne se wapas aa jati hai.
 
-## Roz chalana
-`start_server.bat` par double-click karein. Screen par address nazar aayega, maslan:
-```
-This computer : http://127.0.0.1:8000
-Office network: http://192.168.1.20:8000
-```
-Office ke doosre computer Chrome/Edge mein office network wala address kholein.
+## Install, roz ka istemal aur update
+Poori aasan hidayat: **[OFFICE_SETUP.md](OFFICE_SETUP.md)**. Mukhtasar:
+- **Standalone (default):** software sirf usi computer par khulta hai jahan install hai (server sirf `127.0.0.1` par sunta hai). Network ya internet se koi nahi khol sakta.
+- **Development computer** par kaam aur farzi data. **Production computer** par asal data.
+- **Pehli dafa (production):** GitHub Releases se `HRMS-Setup-....exe` → chalayein → browser mein Super Admin banayein. Python ya internet ki zarurat nahi (Python Setup ke andar hai).
+- **Roz:** Desktop ka **HRMS** icon. Browser khud khulta hai, koi kaali window nahi.
+- **Backup, restore, update, restart, band karna, Windows ke saath shuru:** sab HRMS ke andar **Administration → Backup & Update** se. HRMS roz khud bhi ek backup banata hai.
+- **Update:** Releases se `HRMS-update-....zip` → Backup & Update → Update lagayein. Pehle backup banta hai. `data` aur `.env` ko haath nahi lagta.
+- **Installer kaise banta hai:** `.github/workflows/windows-installer.yml` har push par Windows par `installer/build.py` (code + embeddable Python) aur Inno Setup (`installer/hrms.iss`) se Setup banata hai, usay install karke tests aur update chala kar dekhta hai, aur `main` par Release bana deta hai.
 
-> Windows Firewall pehli dafa ijazat maange to **Private network** ki ijazat dein.
-> Server computer ko har roz on karte hi system chalane ke liye `start_server.bat` ka shortcut `shell:startup` folder mein rakh dein.
+## Hifazat
+- **Standalone lock:** sirf isi computer (`127.0.0.1`) ko jawab. Koi aur address = "Access denied".
+- **Login lock:** 5 dafa ghalat password par woh username 15 minute ke liye band.
+- **Auto logout:** 30 minute koi kaam na ho to khud logout.
+- **Doosre Computers:** Administration → Doosre Computers mein jin IP addresses ko add karein (sirf daftar ke private address), sirf wahi computers `http://<production-ip>:8000` khol sakte hain, har user apne role ke mutabiq. Switch on/off, Firewall rule (Windows "Yes" ke saath), list se hatate hi fauran band.
+- **Network mode (purana tareeqa, poora network):** `.env` mein `SERVER_MODE=network` aur `ALLOWED_NETWORKS=127.0.0.1/32,192.168.1.0/24`, phir `firewall_setup.bat` (Run as administrator).
+- **Internet par na kholein:** port forwarding, Cloudflare Tunnel, ngrok, AnyDesk ya TeamViewer production computer par na lagayein.
 
-## Internet par kholna (optional)
-Sab se aasaan aur mehfooz tareeqa **Cloudflare Tunnel** hai. Is mein router mein port kholne ki zarurat nahi aur HTTPS khud mil jata hai.
-1. Server par `cloudflared` install karein aur tunnel ko `http://localhost:8000` par point karein.
-2. `.env` file banayein (`.env.example` copy karein) aur likhein:
-   ```
-   CSRF_TRUSTED_ORIGINS=https://aap-ka-address.example.com
-   HTTPS=true
-   ```
-3. Server dobara chalayein.
-
-Internet band ho jaye to bhi office network par system chalta rehta hai.
-
-## Render par (cloud) chalana
-`render.yaml` mojood hai. Web service free plan par chalti hai aur database Neon par hai.
+## Cloud demo (sirf farzi data)
+`render.yaml` sirf client ko **demo** dikhane ke liye hai. Is par **kabhi asal data na dalein.** Web service free plan par chalti hai aur database Neon par hai.
 - Render service ke **Environment** mein `DATABASE_URL` = Neon ka connection string (`postgresql://...?sslmode=require`).
 - `ADMIN_USERNAME` / `ADMIN_PASSWORD`: pehla Super Admin khud ban jata hai, agar pehle se koi na ho.
 - Free plan: 15 minute koi na aaye to service so jati hai (pehli dafa khulne mein ~1 minute). Photos aur certificates har deploy par mit jate hain, kyunke free plan mein disk nahi hoti.
 
 ## Backup
-- Fauran backup: `backup_now.bat` (file `backups\` folder mein banegi)
-- Roz ka automatic backup: Windows **Task Scheduler** mein roz raat ke liye yeh command lagayein:
-  `G:\Sbr\App\HRMS-FlowERP\.venv\Scripts\python.exe G:\Sbr\App\HRMS-FlowERP\manage.py backup`
-- Backup ko doosri disk ya USB par rakhne ke liye `.env` mein `BACKUP_DIR=D:\HRMS-Backups` likhein.
+- HRMS chalte hue **roz ek backup khud** banata hai (`backups\` folder, aakhri 60 rehte hain).
+- Super Admin: **Administration → Backup & Update** se fauran backup, Download (USB ke liye), wapas lagana (restore).
+- Backup ko doosri disk par rakhne ke liye `.env` mein `BACKUP_DIR=D:\HRMS-Backups` likhein.
 
 Saara data `data\` folder mein hai: `db.sqlite3`, photos aur secret key.
 

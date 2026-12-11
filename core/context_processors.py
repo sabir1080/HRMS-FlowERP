@@ -7,7 +7,9 @@ from .registry import NAV_ITEMS, NAV_SECTIONS
 
 
 def app_context(request):
-    ctx = {"site": SiteSetting.get()}
+    from .system import app_version
+
+    ctx = {"site": SiteSetting.get(), "app_version": app_version()}
     user = getattr(request, "user", None)
     if not user or not user.is_authenticated:
         return ctx

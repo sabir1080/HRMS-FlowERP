@@ -27,4 +27,4 @@ class AuditLogAdmin(admin.ModelAdmin):
 
 
 admin.site.register([Rank, Shift, Unit, SiteSetting])
-admin.site.site_header = "Police-15 HRMS — Technical Admin"
+admin.site.site_header = "Police-15, Calling Center, Airport, Karachi — HRMS Technical Admin"

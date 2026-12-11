@@ -137,7 +137,7 @@ class LeaveApplication(TimeStampedModel):
     order_no = models.CharField("Sanction order no.", max_length=60, blank=True)
     order_date = models.DateField("Order date", null=True, blank=True)
     sanctioned_by = models.CharField("Sanctioning authority", max_length=100, blank=True,
-                                     help_text="Maslan: SP Police-15")
+                                     help_text="Maslan: SP Police-15, Calling Center")
     address_during_leave = models.CharField("Chhutti ke dauran pata / rabta", max_length=200, blank=True)
     certificate = models.FileField("Certificate / document", upload_to="leaves/certificates/", blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.APPROVED)

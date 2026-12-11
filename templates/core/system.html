@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not launcher %}
+<div class="alert alert-warning"><svg class="ic"><use href="#i-info"/></svg>
+  <div>Yeh server Desktop wale HRMS icon se nahi chala, is liye <strong>Update, Restore, Restart aur Band karna</strong> yahan se nahi hoga. Backup ban sakta hai.</div></div>
+{% endif %}
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-info"/></svg> Is computer par HRMS</h2></div>
+    <div class="card-body">
+      <table class="table">
+        <tr><th>Version</th><td><strong>{{ version }}</strong></td></tr>
+        <tr><th>Kaun khol sakta hai</th><td>{% if standalone %}Sirf yeh computer (standalone){% else %}Office network{% endif %}</td></tr>
+        <tr><th>Data ki jagah</th><td><small class="mono break-all">{{ data_dir }}</small></td></tr>
+        {% if db_kb %}<tr><th>Database</th><td>{{ db_kb|floatformat:0 }} KB</td></tr>{% endif %}
+        <tr><th>Aakhri backup</th><td>{% if backups %}{{ backups.0.when|date:"d-m-Y H:i" }}{% else %}<span class="badge badge-warning">Abhi koi backup nahi</span>{% endif %}</td></tr>
+      </table>
+      <p class="muted mt" style="font-size:12px">HRMS chalte hue har roz ek backup khud banata hai, aur aakhri 60 backups rakhta hai.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2><svg class="ic"><use href="#i-power"/></svg> Server</h2></div>
+    <div class="card-body" style="display:grid;gap:14px">
+      <div class="actions">
+        <form method="post" action="{% url 'system_restart' %}" data-confirm="HRMS restart karein? Kuch second ke liye band hoga.">{% csrf_token %}
+          <button class="btn btn-ghost" {% if not launcher %}disabled{% endif %}><svg class="ic"><use href="#i-refresh"/></svg> Restart</button></form>
+        <form method="post" action="{% url 'system_stop' %}" data-confirm="HRMS band karein? Dobara kholne ke liye Desktop ka HRMS icon dabana hoga.">{% csrf_token %}
+          <button class="btn btn-warn" {% if not launcher %}disabled{% endif %}><svg class="ic"><use href="#i-power"/></svg> HRMS band karein</button></form>
+      </div>
+      {% if windows %}
+      <form method="post" action="{% url 'system_autostart' %}">{% csrf_token %}
+        <input type="hidden" name="on" value="{% if autostart %}0{% else %}1{% endif %}">
+        <p style="margin-bottom:8px">Windows shuru hote hi HRMS khud chale: <strong>{% if autostart %}Haan{% else %}Nahi{% endif %}</strong></p>
+        <button class="btn btn-ghost btn-sm">{% if autostart %}Band karein{% else %}On karein{% endif %}</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="card mt-lg">
+  <div class="card-head">
+    <div><h2><svg class="ic"><use href="#i-database"/></svg> Backup</h2><small class="muted">Backup Download karke USB mein rakhein. Computer kharab ho jaye to isi se data wapas aata hai.</small></div>
+    <form method="post" action="{% url 'system_backup' %}">{% csrf_token %}
+      <button class="btn btn-primary"><svg class="ic"><use href="#i-plus"/></svg> Abhi backup banayein</button></form>
+  </div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Backup</th><th>Tareekh</th><th class="num">Size</th><th></th></tr></thead>
+    <tbody>{% for b in backups %}
+      <tr>
+        <td class="mono">{{ b.name }}</td>
+        <td>{{ b.when|date:"d-m-Y H:i" }}</td>
+        <td class="num">{{ b.size_kb|floatformat:0 }} KB</td>
+        <td class="right"><div class="actions" style="justify-content:flex-end">
+          <a class="btn btn-ghost btn-sm" href="{% url 'system_backup_download' b.name %}"><svg class="ic ic-sm"><use href="#i-download"/></svg> Download</a>
+          {% if launcher and is_sqlite %}
+          <form method="post" action="{% url 'system_restore' %}" data-confirm="Is backup ({{ b.when|date:'d-m-Y H:i' }}) ka data wapas lagayein? Mojooda data us waqt jaisa ho jayega. (Mojooda data ka backup pehle khud banega.)">{% csrf_token %}
+            <input type="hidden" name="backup_name" value="{{ b.name }}"><input type="hidden" name="confirm" value="RESTORE">
+            <button class="btn btn-ghost btn-sm"><svg class="ic ic-sm"><use href="#i-history"/></svg> Wapas lagayein</button></form>
+          {% endif %}
+          <form method="post" action="{% url 'system_backup_delete' b.name %}" data-confirm="Yeh backup delete karein?">{% csrf_token %}
+            <button class="btn btn-ghost btn-sm" aria-label="Delete"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form>
+        </div></td>
+      </tr>
+    {% empty %}<tr><td colspan="4"><div class="empty"><p>Abhi koi backup nahi. "Abhi backup banayein" dabayein.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+
+<div class="grid grid-2 mt-lg">
+  <form method="post" action="{% url 'system_update' %}" enctype="multipart/form-data" class="card"
+        data-confirm="Update lagayein? Pehle backup khud banega, phir HRMS ek minute ke liye restart hoga.">{% csrf_token %}
+    <div class="card-head"><div><h2><svg class="ic"><use href="#i-upload"/></svg> Naya update lagayein</h2>
+      <small class="muted">TechFlow Minds ki di hui <strong>HRMS-update-....zip</strong> file. Data ko kuch nahi hota.</small></div></div>
+    <div class="card-body" style="display:grid;gap:12px">
+      <input type="file" name="update_file" accept=".zip" class="input file" required {% if not launcher %}disabled{% endif %}>
+      <ol class="muted" style="margin:0;padding-left:18px;font-size:13px">
+        <li>USB laga kar upar wale khane se update ki zip chunein.</li>
+        <li>"Update lagayein" dabayein.</li>
+        <li>Ek minute intezar karein. Page khud wapas aa jayega.</li>
+      </ol>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" {% if not launcher %}disabled{% endif %}><svg class="ic"><use href="#i-upload"/></svg> Update lagayein</button></div>
+  </form>
+
+  <form method="post" action="{% url 'system_restore' %}" enctype="multipart/form-data" class="card"
+        data-confirm="USB wale backup ka data wapas lagayein? Mojooda data us backup jaisa ho jayega.">{% csrf_token %}
+    <div class="card-head"><div><h2><svg class="ic"><use href="#i-history"/></svg> USB se backup wapas lagayein</h2>
+      <small class="muted">Sirf tab jab data kharab ho jaye ya naya computer ho.</small></div></div>
+    <div class="card-body" style="display:grid;gap:12px">
+      <input type="file" name="backup_file" accept=".zip" class="input file" required {% if not launcher or not is_sqlite %}disabled{% endif %}>
+      <div class="field"><label for="id_confirm">Pakka karne ke liye <strong>RESTORE</strong> likhein</label>
+        <input class="input" id="id_confirm" name="confirm" autocomplete="off" required {% if not launcher or not is_sqlite %}disabled{% endif %}></div>
+      <small class="muted">Mojooda data ka backup pehle khud banta hai, is liye ghalti ho jaye to wapas ja sakte hain.</small>
+    </div>
+    <div class="form-actions"><button class="btn btn-warn" {% if not launcher or not is_sqlite %}disabled{% endif %}><svg class="ic"><use href="#i-history"/></svg> Backup wapas lagayein</button></div>
+  </form>
+</div>
+{% endblock %}
