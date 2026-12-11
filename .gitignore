@@ -6,3 +6,7 @@ data/
 staticfiles/
 backups/
 *.sqlite3
+
+# update zips (make_release.bat / install_update.bat)
+HRMS-update-*.zip
+updates_done/

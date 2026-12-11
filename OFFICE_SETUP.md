@@ -1,97 +1,109 @@
-# HRMS ko office ke network par chalana (aasan hidayat)
+# HRMS: install aur update (aasan hidayat)
 
-Yeh system **sirf office ke network** par chalega. Internet ya kisi aur jagah se koi isay nahi khol sakega.
+## Do computer, do kaam
 
-Aap ko do cheezen chahiye:
-- **Ek server computer.** Yeh woh computer hai jis par software aur saara data rahega.
-- **Office ke baqi computers.** Yeh sirf Chrome ya Edge mein software kholenge. In par kuch install nahi karna.
+| | **Development computer** (aap ka) | **Production computer** (daftar ka) |
+|---|---|---|
+| Kaam | Naya kaam banana aur test karna | Asal kaam aur asal data |
+| Data | Sirf farzi (test) data | Asal employees ka data |
+| Kaun kholega | Sirf aap | Sirf woh computer, kisi aur computer se nahi khulta |
+
+**Standalone:** software sirf usi computer par khulta hai jahan install hai. Network ke doosre computer, internet ya koi aur jagah se isay **koi nahi khol sakta**. Is liye firewall ya network ki koi setting nahi karni padti.
+
+Naya code development computer se production computer tak **USB** se jata hai. Asal data kabhi production computer se bahar nahi aata.
 
 ---
 
-## Qadam 1: Server computer chunein
-- Windows 10 ya 11 ho, kam az kam 4 GB RAM.
-- Yeh computer **office ke usi network** (LAN taar ya office WiFi) se juda ho jis par baqi computers hain.
-- Yeh computer daftar ke auqaat mein **on rahe**. UPS ke saath ho to behtar hai.
-- Yeh kisi mehfooz jagah, behtar ho to taale wale kamre mein ho.
+## Hissa 1: Production computer par pehli dafa install
 
-## Qadam 2: Python install karein (sirf ek dafa)
-1. Server computer par **python.org/downloads** kholein aur **Python 3.12** download karein.
+### Qadam 1: Development computer par zip banayein
+1. HRMS folder mein **`make_release.bat`** par double-click karein.
+2. Folder mein `HRMS-update-....zip` naam ki file ban jayegi. Isay **USB** mein copy karein.
+
+### Qadam 2: Production computer par Python install karein (sirf ek dafa)
+1. **python.org/downloads** se **Python 3.12** download karein.
 2. Installer chalayein. **Sab se neeche "Add python.exe to PATH" par tick zaroor lagayein.**
 3. "Install Now" dabayein.
 
-> Is qadam aur Qadam 4 ke liye ek dafa internet chahiye. Iske baad software internet ke baghair chalta hai.
+> Is qadam aur Qadam 4 ke liye **sirf pehli dafa** internet chahiye. Iske baad software internet ke baghair chalta hai.
 
-## Qadam 3: Software ka folder rakhein
-- HRMS ka folder server ki kisi drive par copy karein, maslan `D:\HRMS`.
-- Isi folder ke andar `data` folder banega. **Saara data isi mein hota hai.**
+### Qadam 3: Software ka folder banayein
+1. Production computer par ek folder banayein, maslan `D:\HRMS`.
+2. USB se zip file is folder mein copy karein.
+3. Zip par Right-click karein, **"Extract All..."** chunein, jagah `D:\HRMS` rakhein aur **Extract** dabayein.
 
-## Qadam 4: Pehli dafa chalayein
-1. Folder mein **`start_server.bat`** par double-click karein.
-2. Pehli dafa yeh zaroori cheezen khud install karega. Is mein kuch minute lagte hain.
-3. Jab screen par **"HRMS is running"** aa jaye to window band kar dein.
+### Qadam 4: Pehli dafa chalayein
+1. **`start_server.bat`** par double-click karein. Pehli dafa yeh zaroori cheezen khud install karega, is mein kuch minute lagte hain.
+2. Browser khud khul jayega. Ab kaali window band kar dein.
 
-## Qadam 5: Super Admin banayein (sirf ek dafa)
+### Qadam 5: Super Admin banayein (sirf ek dafa)
 1. **`create_admin.bat`** par double-click karein.
 2. Username likhein, maslan `admin`.
 3. Mazboot password do dafa likhein. Password likhte waqt screen par kuch nazar nahi aata, yeh theek hai.
-4. Yeh password **kahin likh kar mehfooz jagah** rakhein.
+4. Yeh password kagaz par likh kar mehfooz jagah rakhein.
 
-## Qadam 6: Network ko "Private" karein
-1. Server par **Settings** kholein, phir **Network & Internet** mein jayein.
-2. Apne network (Ethernet ya WiFi) par click karein.
-3. **Network profile type** mein **Private** chunein.
-
-## Qadam 7: Firewall set karein (sirf ek dafa)
-1. **`firewall_setup.bat`** par **Right-click** karein aur **"Run as administrator"** chunein.
-2. "Ho gaya" likha aa jaye to kaam mukammal hai.
-
-Ab port 8000 **sirf isi office network** ke liye khula hai.
-
-## Qadam 8: Server ka address pakka karwayein
-Server ka address (maslan `192.168.1.20`) badalna nahi chahiye, warna baqi computers isay dhoond nahi payenge.
-- Office ke network wale (IT) shakhs se kahein: *"Is computer ko fixed IP de dein (DHCP reservation)."*
-- Ya router ki settings mein khud "DHCP reservation" kar dein.
-
-## Qadam 9: Roz chalana
-1. **`start_server.bat`** par double-click karein. Screen par aisa nazar aayega:
-   ```
-   This computer : http://127.0.0.1:8000
-   Office network: http://192.168.1.20:8000
-   ```
-2. **Yeh kaali window band na karein.** Band karne se software ruk jata hai. Isay chhota (minimize) kar dein.
-3. Har roz computer on hote hi software khud chale, iske liye yeh karein:
-   - Keyboard par `Windows + R` dabayein, `shell:startup` likhein aur Enter dabayein.
-   - Jo folder khulega, us mein `start_server.bat` ka **shortcut** rakh dein.
-
-## Qadam 10: Baqi computers par kholna
-1. Office ke kisi bhi computer par **Chrome ya Edge** kholein.
-2. Server ki screen par jo "Office network" wala address hai, woh likhein, maslan `http://192.168.1.20:8000`.
-3. Login karein.
-4. Is page ko **Bookmark** kar lein, ya Desktop par shortcut bana lein.
+### Qadam 6: Desktop par shortcut banayein (sirf ek dafa)
+1. **`make_shortcut.bat`** par double-click karein.
+2. Desktop par **HRMS** ka icon ban jayega.
 
 ---
 
-## Software khud kya hifazat karta hai
-- **Bahar se koi nahi khol sakta.** Office network ke bahar se aane wale ko "Access denied" milta hai.
+## Hissa 2: Roz ka istemal (production computer)
+1. Desktop par **HRMS** icon par double-click karein.
+2. Browser khud khul jayega. Login karein.
+3. Neeche taskbar par ek **kaali window** chhoti (minimize) ho kar chalti rahegi. **Isay band na karein.** Band karne se HRMS ruk jata hai.
+4. Agar browser band ho jaye to HRMS icon dobara dabayein. Software pehle se chal raha hoga to sirf browser khul jayega.
+
+---
+
+## Hissa 3: Naya update lagana (development computer se production computer)
+1. **Development computer:** apna kaam GitHub par commit karein, phir **`make_release.bat`** chalayein. Nayi zip USB mein copy karein.
+2. **Production computer:** zip ko `D:\HRMS` folder mein rakhein. Isay khud **extract na karein**.
+3. HRMS ki **kaali window band** karein.
+4. **`install_update.bat`** par double-click karein. Yeh khud yeh kaam karega:
+   - pehle **backup** banayega (`backups` folder mein),
+   - phir naya code lagayega,
+   - phir database update karega.
+5. "Update mukammal" likha aa jaye to Desktop ka HRMS icon chalayein.
+
+> Update mein asal data (`data` folder) aur settings (`.env`) ko haath nahi lagta. Agar update ke dauraan koi masla ho to purana data `backups` folder mein mehfooz hota hai.
+
+---
+
+## Hissa 4: Development computer
+- Yahan bhi software standalone chalta hai, lekin is ka data production se **bilkul alag** hai. Yahan sirf farzi naam aur farzi data dalein.
+- Production ka `data` folder ya backup **kabhi** development computer par copy na karein.
+
+---
+
+## Hifazat ✅
 - **5 dafa ghalat password** dalne par woh account 15 minute ke liye band ho jata hai.
 - **30 minute** koi kaam na ho to user khud logout ho jata hai.
-- Har tabdeeli **Audit Log** mein likhi jati hai: kisne, kab aur kya badla. Ghalat login ki koshishen bhi isi mein aati hain.
+- Har tabdeeli **Audit Log** mein likhi jati hai: kisne, kab aur kya badla.
 
-## Yeh kaam KABHI na karein ❌
-- Router mein **port forwarding** na karein.
-- Server par **AnyDesk, TeamViewer, Remote Desktop**, Cloudflare Tunnel ya ngrok na lagayein.
-- Asal data **cloud (Render ya Neon)** par kabhi na dalein. Cloud wala sirf demo ke liye hai.
-- **Password share** na karein. Har aadmi ka apna login ho.
-- `data` folder kisi ko copy karke na dein, aur na email ya WhatsApp par bhejein.
-
-## Backup aur data ki hifazat ✅
-1. **Backup:** `backup_now.bat` par double-click karein. Backup ki file `backups` folder mein ban jayegi. Hafte mein kam az kam ek dafa backup lein aur isay ek **USB** mein copy kar lein.
-2. **BitLocker:** server ki drive aur backup wali USB par BitLocker on karein. Agar computer ya USB chori ho jaye to data parha nahi ja sakega.
-   - Iske liye File Explorer mein drive par Right-click karein, phir **"Turn on BitLocker"** chunein.
+### Production computer ke liye
+1. **Backup:** hafte mein kam az kam ek dafa `backup_now.bat` chalayein. Is se `backups` folder mein file banegi. Isay ek **USB** mein copy karke band almari mein rakhein.
+2. **BitLocker:** production computer ki drive aur backup wali USB par BitLocker on karein. Agar computer ya USB chori ho jaye to data parha nahi ja sakega.
+   - File Explorer mein drive par Right-click karein, phir **"Turn on BitLocker"** chunein.
    - Jo **Recovery Key** mile, usay print karke band almari mein rakhein. Is ke baghair data wapas nahi milega.
-3. Server ke Windows account par **mazboot password** rakhein, aur uthte waqt `Windows + L` daba kar screen lock karein.
-4. **Hafte mein ek dafa** Administration → Audit Log dekh lein.
+3. Windows account par **mazboot password** rakhein, aur uthte waqt `Windows + L` daba kar screen lock karein.
+4. Har shakhs ka **apna login** ho. Password share na karein.
+
+### Yeh kaam KABHI na karein ❌
+- Production computer par **AnyDesk, TeamViewer ya Remote Desktop** na lagayein.
+- Asal data **cloud (Render ya Neon)** par kabhi na dalein. Cloud wala sirf demo ke liye hai.
+- `data` folder ya backup kisi ko copy karke na dein, aur na email ya WhatsApp par bhejein.
 
 ---
 
-**Madad chahiye?** TechFlow Minds se rabta karein: WhatsApp **0345 323 1545** · techflowminds@gmail.com · techflowminds.com
+## Agar baad mein kai computers se chalana ho (network mode)
+Abhi iski zarurat nahi. Agar kabhi doosre computers se bhi kholna ho, ya officials ko apna login (My Portal) dena ho:
+1. Production computer ke HRMS folder mein `.env` file mein likhein: `SERVER_MODE=network`
+2. `ALLOWED_NETWORKS` mein sirf apne office ka hissa likhein, maslan `ALLOWED_NETWORKS=127.0.0.1/32,192.168.1.0/24`
+3. `firewall_setup.bat` ko **Run as administrator** se chalayein, aur computer ko fixed IP dilwayein.
+
+Yeh karne se pehle TechFlow Minds se mashwara kar lein.
+
+---
+
+**Madad chahiye?** TechFlow Minds: WhatsApp **0345 323 1545** · techflowminds@gmail.com · techflowminds.com

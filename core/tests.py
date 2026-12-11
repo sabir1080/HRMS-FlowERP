@@ -8,6 +8,10 @@ from accounts.models import User
 from core.security import IdleLogoutMiddleware, ip_allowed
 
 
+NETWORK_MODE = ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
+
+
+@override_settings(ALLOWED_NETWORKS=NETWORK_MODE)
 class LanOnlyTests(TestCase):
     def test_private_addresses_allowed(self):
         for ip in ("127.0.0.1", "192.168.1.25", "10.0.0.7", "172.20.1.1", "::1", "::ffff:192.168.1.9"):
@@ -29,6 +33,11 @@ class LanOnlyTests(TestCase):
     @override_settings(LAN_ONLY=True)
     def test_office_request_works(self):
         self.assertEqual(self.client.get(reverse("login"), REMOTE_ADDR="192.168.1.25").status_code, 200)
+
+    @override_settings(LAN_ONLY=True, ALLOWED_NETWORKS=["127.0.0.0/8", "::1/128"])
+    def test_standalone_refuses_other_office_computers(self):
+        self.assertEqual(self.client.get(reverse("login"), REMOTE_ADDR="192.168.1.25").status_code, 403)
+        self.assertEqual(self.client.get(reverse("login"), REMOTE_ADDR="127.0.0.1").status_code, 200)
 
     @override_settings(LAN_ONLY=True, ALLOWED_NETWORKS=["192.168.1.0/24"])
     def test_custom_network_list(self):
@@ -76,3 +85,11 @@ class IdleLogoutTests(TestCase):
         r = self.client.get(reverse("dashboard"))
         self.assertRedirects(r, reverse("login"), fetch_redirect_response=False)
         self.assertNotIn("_auth_user_id", self.client.session)
+
+
+class DefaultModeTests(TestCase):
+    def test_default_mode_is_standalone(self):
+        from django.conf import settings
+
+        self.assertTrue(settings.STANDALONE)
+        self.assertEqual(settings.ALLOWED_NETWORKS, ["127.0.0.0/8", "::1/128"])

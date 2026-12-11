@@ -53,34 +53,20 @@ Django par bana hua system. Office ke server par chalta hai, **internet ke bagha
 - **Print footer:** har print/PDF aur payslip ke aakhir mein ***HRMS-FlowERP*** - powered by: TechFlowMinds.com w.a: 0345 323 1545
 - **Delete ya Inactive:** Leave types, Pay heads aur Users ab hataye ja sakte hain. Jis cheez ka purana record ho (chhutti, payslip, login), woh delete nahi hoti balke Inactive/Disabled ho jati hai, aur Edit karke "Active" tick karne se wapas aa jati hai.
 
-## Pehli dafa setup (server computer par)
-```bat
-cd G:\Sbr\App\HRMS-FlowERP
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python manage.py migrate
-.venv\Scripts\python manage.py createsuperuser
-```
-`createsuperuser` se Super Admin ka username aur password banayein.
+## Install, roz ka istemal aur update
+Poori aasan hidayat: **[OFFICE_SETUP.md](OFFICE_SETUP.md)**. Mukhtasar:
+- **Standalone (default):** software sirf usi computer par khulta hai jahan install hai (server sirf `127.0.0.1` par sunta hai). Network ya internet se koi nahi khol sakta.
+- **Development computer** par kaam aur farzi data. **Production computer** par asal data.
+- **Pehli dafa (production):** `make_release.bat` (development) → zip USB se → extract → `start_server.bat` → `create_admin.bat` → `make_shortcut.bat`.
+- **Roz:** Desktop ka **HRMS** icon. Browser khud khulta hai. Kaali window band na karein.
+- **Update:** `make_release.bat` (development) → zip USB se production folder mein → `install_update.bat`. Pehle backup banta hai. `data` aur `.env` ko haath nahi lagta.
 
-## Roz chalana
-`start_server.bat` par double-click karein. Screen par address nazar aayega, maslan:
-```
-This computer : http://127.0.0.1:8000
-Office network: http://192.168.1.20:8000
-```
-Office ke doosre computer Chrome/Edge mein office network wala address kholein.
-
-> Windows Firewall pehli dafa ijazat maange to **Private network** ki ijazat dein.
-> Server computer ko har roz on karte hi system chalane ke liye `start_server.bat` ka shortcut `shell:startup` folder mein rakh dein.
-
-## Sirf office network (hifazat)
-Yeh police ka data hai, is liye system **sirf office ke network** par chalta hai. Poori aasan hidayat: **[OFFICE_SETUP.md](OFFICE_SETUP.md)**.
-- **Network lock:** software sirf office network (private address: `192.168.x.x`, `10.x.x.x`, `172.16-31.x.x`) ke computers ko jawab deta hai. Bahar se aane wale ko "Access denied" milta hai. Apna network aur tang karna ho to `.env` mein `ALLOWED_NETWORKS=192.168.1.0/24`.
-- **Firewall:** `firewall_setup.bat` (Run as administrator) port 8000 sirf office network ke liye kholta hai.
+## Hifazat
+- **Standalone lock:** sirf isi computer (`127.0.0.1`) ko jawab. Koi aur address = "Access denied".
 - **Login lock:** 5 dafa ghalat password par woh username 15 minute ke liye band.
 - **Auto logout:** 30 minute koi kaam na ho to khud logout.
-- **Internet par na kholein:** router mein port forwarding, Cloudflare Tunnel, ngrok, AnyDesk/TeamViewer server par na lagayein.
+- **Network mode (baad mein, agar zarurat ho):** `.env` mein `SERVER_MODE=network` aur `ALLOWED_NETWORKS=127.0.0.1/32,192.168.1.0/24`, phir `firewall_setup.bat` (Run as administrator).
+- **Internet par na kholein:** port forwarding, Cloudflare Tunnel, ngrok, AnyDesk ya TeamViewer production computer par na lagayein.
 
 ## Cloud demo (sirf farzi data)
 `render.yaml` sirf client ko **demo** dikhane ke liye hai. Is par **kabhi asal data na dalein.** Web service free plan par chalti hai aur database Neon par hai.

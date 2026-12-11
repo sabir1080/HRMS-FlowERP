@@ -53,22 +53,31 @@ def _secret_key() -> str:
 
 SECRET_KEY = _secret_key()
 DEBUG = env_bool("DEBUG", False)
-ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "*")
-CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
 
-# Render.com (or similar cloud host) sets these automatically.
+# Render.com (or similar cloud host) sets this automatically. Cloud = demo only, never real data.
 RENDER_HOST = env("RENDER_EXTERNAL_HOSTNAME")
+
+# ---------------------------------------------------------------- How the system is reached
+# SERVER_MODE=standalone (default): works only on the computer where it is installed.
+#   The server listens on 127.0.0.1 only, so no other computer can even reach it.
+# SERVER_MODE=network: other computers on the office network can open it too (see OFFICE_SETUP.md).
+SERVER_MODE = "network" if RENDER_HOST else env("SERVER_MODE", "standalone").strip().lower()
+STANDALONE = SERVER_MODE != "network"
+
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "127.0.0.1,localhost,[::1]" if STANDALONE else "*")
+CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
 if RENDER_HOST:
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
     os.environ.setdefault("HTTPS", "true")
 
-# ---------------------------------------------------------------- Office network only
-# The system answers only computers on the office network (private addresses). A request from
-# anywhere else gets "Access denied", even if someone opens a port on the router by mistake.
-# Turned off automatically on the cloud demo (Render), which must never hold real data.
+# ---------------------------------------------------------------- Address lock
+# Requests from any address outside ALLOWED_NETWORKS get "Access denied".
+# Standalone: this computer only. Network mode: private office addresses (narrow it in .env).
+# Turned off automatically on the cloud demo (Render).
 LAN_ONLY = env_bool("LAN_ONLY", not RENDER_HOST)
 ALLOWED_NETWORKS = env_list(
-    "ALLOWED_NETWORKS", "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16")
+    "ALLOWED_NETWORKS",
+    "127.0.0.0/8,::1/128" if STANDALONE else "127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16")
 # Logged-in screen left alone this long -> logged out (0 = off).
 IDLE_LOGOUT_MINUTES = int(env("IDLE_LOGOUT_MINUTES", "30"))
 # Wrong password this many times -> that username is locked for LOGIN_LOCK_MINUTES.
