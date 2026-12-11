@@ -33,7 +33,7 @@
   </div>
 
   <form method="post" class="card" style="position:sticky;top:90px">{% csrf_token %}
-    <div class="card-head"><h2>{% if edit_obj %}Edit: {{ edit_obj }}{% else %}Naya {{ cfg.title|lower }}{% endif %}</h2></div>
+    <div class="card-head"><h2>{% if edit_obj %}Edit: {{ edit_obj }}{% else %}{{ cfg.add_title }}{% endif %}</h2></div>
     <div class="card-body" style="display:grid;gap:14px">
       {% include "partials/non_field_errors.html" %}
       {% for field in form %}{% include "partials/field.html" %}{% endfor %}

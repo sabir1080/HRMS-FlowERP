@@ -24,9 +24,13 @@ def fmt(d):
 
 
 def _base(f):
-    qs = Employee.objects.select_related("rank", "shift")
+    qs = Employee.objects.select_related("rank", "shift", "branch", "work_nature")
     if f.get("rank"):
         qs = qs.filter(rank=f["rank"])
+    if f.get("branch"):
+        qs = qs.filter(branch=f["branch"])
+    if f.get("work_nature"):
+        qs = qs.filter(work_nature=f["work_nature"])
     if f.get("shift"):
         qs = qs.filter(shift=f["shift"])
     return qs
@@ -76,25 +80,36 @@ def strength_on_date(request, f):
                   subtitle=f"Strength as on {fmt(on)}")
 
 
-@report("directory", "Employee Directory (Phone List)", STRENGTH, filters=["rank", "shift"], icon="phone",
+@report("directory", "Employee Directory (Phone List)", STRENGTH, filters=["rank", "branch", "shift"], icon="phone",
         order=30, description="Posted employees ke mobile, alternate aur WhatsApp numbers.")
 def directory(request, f):
     qs = _base(f).posted().order_by("rank__order", "name")
-    rows = [[i, e.belt_no, e.rank.name, emp_link(e), e.shift or "", e.mobile, e.alternate_mobile, e.whatsapp]
-            for i, e in enumerate(qs, 1)]
-    return Result(["#", "Belt No", "Rank", "Name", "Shift", "Mobile", "Alternate", "WhatsApp"], rows,
+    rows = [[i, e.belt_no, e.rank.name, emp_link(e), e.branch or "", e.shift or "", e.mobile, e.alternate_mobile,
+             e.whatsapp] for i, e in enumerate(qs, 1)]
+    return Result(["#", "Belt No", "Rank", "Name", "Branch", "Shift", "Mobile", "Alternate", "WhatsApp"], rows,
                   summary=[("Total", len(rows))])
 
 
-@report("shift_list", "Shift-wise Nominal Roll", STRENGTH, filters=["shift", "rank"], icon="clock", order=40,
+@report("shift_list", "Shift-wise Nominal Roll", STRENGTH, filters=["shift", "branch", "rank"], icon="clock", order=40,
         description="Har shift ki nafri ki list, rank-wise tarteeb mein.")
 def shift_list(request, f):
     qs = _base(f).posted().order_by("shift__order", "rank__order", "name")
-    rows = [[i, e.shift.name if e.shift else "Unassigned", e.belt_no, e.rank.name, emp_link(e), e.mobile]
-            for i, e in enumerate(qs, 1)]
+    rows = [[i, e.shift.name if e.shift else "Unassigned", e.belt_no, e.rank.name, emp_link(e), e.branch or "",
+             e.work_nature or "", e.mobile] for i, e in enumerate(qs, 1)]
     by_shift = Counter(r[1] for r in rows)
-    return Result(["#", "Shift", "Belt No", "Rank", "Name", "Mobile"], rows,
+    return Result(["#", "Shift", "Belt No", "Rank", "Name", "Branch", "Nature of Work", "Mobile"], rows,
                   summary=[(k, v) for k, v in by_shift.items()] + [("Total", len(rows))])
+
+
+@report("branch_list", "Branch-wise Nominal Roll", STRENGTH, filters=["branch", "work_nature", "rank"],
+        icon="layers", order=45, description="Har branch ki nafri, kaam (nature of work) aur shift ke saath.")
+def branch_list(request, f):
+    qs = _base(f).posted().order_by("branch__order", "branch__name", "rank__order", "name")
+    rows = [[i, e.branch.name if e.branch else "Unassigned", e.belt_no, e.rank.name, emp_link(e),
+             e.work_nature or "", e.shift or "", e.mobile] for i, e in enumerate(qs, 1)]
+    by_branch = Counter(r[1] for r in rows)
+    return Result(["#", "Branch", "Belt No", "Rank", "Name", "Nature of Work", "Shift", "Mobile"], rows,
+                  summary=[(k, v) for k, v in by_branch.items()] + [("Total", len(rows))])
 
 
 # ======================================================================= Employee

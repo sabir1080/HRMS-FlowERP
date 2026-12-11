@@ -14,6 +14,8 @@
       {% if current %}<span class="badge badge-good">Police-15, Calling Center par posted · {{ current.posting_date|date:"d-m-Y" }} se</span>
       {% else %}<span class="badge">Police-15, Calling Center par posted nahi</span>{% endif %}
       <span class="badge badge-{% status_tone emp.service_status %}">{{ emp.get_service_status_display }}</span>
+      {% if emp.branch %}<span class="badge plain">{{ emp.branch.name }}</span>{% endif %}
+      {% if emp.work_nature %}<span class="badge plain">{{ emp.work_nature.name }}</span>{% endif %}
       {% if emp.shift %}<span class="badge plain">{{ emp.shift.name }} shift</span>{% endif %}
       {% if emp.blood_group %}<span class="badge plain">Blood {{ emp.blood_group }}</span>{% endif %}
     </div>
@@ -72,6 +74,8 @@
       <div><dt>Personnel no.</dt><dd class="mono">{{ emp.personnel_no|default:"—" }}</dd></div>
       <div><dt>Date of joining</dt><dd>{% if emp.date_of_joining %}{{ emp.date_of_joining|date:"d-m-Y" }} <span class="muted">({{ emp.service_length }})</span>{% else %}—{% endif %}</dd></div>
       <div><dt>Retirement date</dt><dd>{{ emp.retirement_date|date:"d-m-Y"|default:"—" }}</dd></div>
+      <div><dt>Branch</dt><dd>{{ emp.branch.name|default:"—" }}</dd></div>
+      <div><dt>Nature of work</dt><dd>{{ emp.work_nature.name|default:"—" }}</dd></div>
       <div><dt>Shift</dt><dd>{% if emp.shift %}{{ emp.shift.name }} <span class="muted">{{ emp.shift.timing }}</span>{% else %}—{% endif %}</dd></div>
       <div><dt>Service status</dt><dd>{{ emp.get_service_status_display }}</dd></div>
     </dl>

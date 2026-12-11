@@ -203,6 +203,37 @@ class Shift(models.Model):
         return ""
 
 
+class Branch(models.Model):
+    """Section / branch inside Police-15, Calling Center (DSP Office, Calling Center, Dispatch...)."""
+
+    name = models.CharField(max_length=80, unique=True)
+    order = models.PositiveSmallIntegerField(default=10, help_text="Chhota number pehle.")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "name"]
+        verbose_name_plural = "branches"
+
+    def __str__(self):
+        return self.name
+
+
+class WorkNature(models.Model):
+    """Nature of work / duty of an employee (Call Taker, Dispatcher, Orderly, Driver...)."""
+
+    name = models.CharField(max_length=80, unique=True)
+    order = models.PositiveSmallIntegerField(default=10, help_text="Chhota number pehle.")
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["order", "name"]
+        verbose_name = "nature of work"
+        verbose_name_plural = "nature of work"
+
+    def __str__(self):
+        return self.name
+
+
 class Unit(models.Model):
     """Other police units / stations — where an employee came from or went to."""
 

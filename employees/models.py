@@ -6,7 +6,7 @@ from django.db import models
 from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.utils import timezone
 
-from core.models import Rank, Shift, SiteSetting, TimeStampedModel, Unit
+from core.models import Branch, Rank, Shift, SiteSetting, TimeStampedModel, Unit, WorkNature
 
 cnic_validator = RegexValidator(r"^\d{5}-\d{7}-\d$", "CNIC ka format: 12345-1234567-1")
 mobile_validator = RegexValidator(r"^03\d{2}-\d{7}$", "Mobile ka format: 03XX-XXXXXXX")
@@ -116,6 +116,9 @@ class Employee(TimeStampedModel):
     date_of_joining = models.DateField("Date of joining (service)", null=True, blank=True)
     shift = models.ForeignKey(Shift, on_delete=models.SET_NULL, null=True, blank=True, related_name="employees",
                               help_text="Mojooda shift (Police-15, Calling Center par).")
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, null=True, blank=True, related_name="employees")
+    work_nature = models.ForeignKey(WorkNature, on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name="employees", verbose_name="Nature of work")
     service_status = models.CharField(max_length=20, choices=ServiceStatus.choices, default=ServiceStatus.ACTIVE)
     remarks = models.TextField(blank=True)
 

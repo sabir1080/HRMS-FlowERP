@@ -1,0 +1,73 @@
+from django.urls import reverse
+
+from core.models import Branch, WorkNature
+
+from .models import Employee
+from .tests import BaseCase
+
+
+class BranchWorkNatureTests(BaseCase):
+    def test_seeded_lists(self):
+        self.assertTrue(Branch.objects.filter(name="DSP Office").exists())
+        self.assertTrue(WorkNature.objects.filter(name="Orderly").exists())
+
+    def test_create_employee_with_branch_and_work(self):
+        branch = Branch.objects.get(name="DSP Office")
+        work = WorkNature.objects.get(name="Orderly")
+        r = self.client.post(reverse("employee_create"), {
+            "name": "Orderly One", "cnic": "42101-5555555-1", "rank": self.rank.pk, "gender": "M",
+            "service_status": "active", "branch": branch.pk, "work_nature": work.pk, "shift": self.shift.pk,
+            "post-posting_date": "2025-02-01",
+        })
+        self.assertEqual(r.status_code, 302, r.content[:2000])
+        e = Employee.objects.get(cnic="42101-5555555-1")
+        self.assertEqual((e.branch, e.work_nature), (branch, work))
+        r = self.client.get(reverse("employee_detail", args=[e.pk]))
+        self.assertContains(r, "DSP Office")
+        self.assertContains(r, "Orderly")
+
+    def test_list_filter_and_export(self):
+        branch = Branch.objects.get(name="Calling Center")
+        self.emp.branch = branch
+        self.emp.save()
+        other = Branch.objects.get(name="Dispatch")
+        r = self.client.get(reverse("employee_list"), {"branch": branch.pk})
+        self.assertContains(r, "Ali Raza")
+        r = self.client.get(reverse("employee_list"), {"branch": other.pk})
+        self.assertNotContains(r, "Ali Raza")
+        r = self.client.get(reverse("employee_list"), {"export": "xlsx"})
+        self.assertEqual(r.status_code, 200)
+
+    def test_branch_report(self):
+        self.emp.branch = Branch.objects.get(name="Calling Center")
+        self.emp.save()
+        r = self.client.get(reverse("report_view", args=["branch_list"]))
+        self.assertContains(r, "Calling Center")
+        self.assertContains(r, "Ali Raza")
+
+    def test_master_crud_and_in_use_protection(self):
+        url = reverse("master_list_kind", args=["branches"])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.get(reverse("master_list_kind", args=["work"])).status_code, 200)
+        self.client.post(url, {"name": "Control Room", "order": 9, "is_active": "on"})
+        new = Branch.objects.get(name="Control Room")
+        self.client.post(url, {"delete": new.pk})
+        self.assertFalse(Branch.objects.filter(pk=new.pk).exists())
+        used = Branch.objects.get(name="DSP Office")
+        self.emp.branch = used
+        self.emp.save()
+        self.client.post(url, {"delete": used.pk})
+        self.assertTrue(Branch.objects.filter(pk=used.pk).exists())
+        self.emp.refresh_from_db()
+        self.assertEqual(self.emp.branch, used)
+
+    def test_inactive_choice_kept_on_edit(self):
+        used = Branch.objects.get(name="Office / Admin")
+        self.emp.branch = used
+        self.emp.save()
+        used.is_active = False
+        used.save()
+        r = self.client.get(reverse("employee_update", args=[self.emp.pk]))
+        self.assertContains(r, "Office / Admin")
+        r = self.client.get(reverse("employee_create"))
+        self.assertNotContains(r, "Office / Admin")
