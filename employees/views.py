@@ -50,7 +50,7 @@ def employee_list(request):
         audit.log("export", None, description=f"Employee list exported ({len(rows)} rows)")
         return xlsx_response("Employee List", ["#", "Belt No", "Rank", "Name", "Father Name", "CNIC", "Contact 1",
                                                "Contact 2", "Branch", "Nature of Work", "Shift", "Unit",
-                                               "Posted Since", "Status"], rows)
+                                               "Police-15 Joining Date", "Status"], rows)
     page = Paginator(qs, 25).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page", None)

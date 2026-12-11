@@ -107,3 +107,18 @@ class ContactAndDeputedFromTests(BaseCase):
         self.assertContains(r, "Unit: East Zone")
         r = self.client.get(reverse("employee_list"), {"export": "xlsx"})
         self.assertEqual(r.status_code, 200)
+
+
+class JoiningDateTests(BaseCase):
+    def test_police15_joining_date_shown(self):
+        r = self.client.get(reverse("employee_detail", args=[self.emp.pk]))
+        self.assertContains(r, "Police-15 joining date")
+        self.assertContains(r, "10-01-2024")
+        r = self.client.get(reverse("employee_list"))
+        self.assertContains(r, "Joined 10-01-2024")
+        for key in ("branch_list", "shift_list"):
+            r = self.client.get(reverse("report_view", args=[key]))
+            self.assertContains(r, "Police-15 Joining Date")
+            self.assertContains(r, "10-01-2024")
+        r = self.client.get(reverse("employee_create"))
+        self.assertContains(r, "Police-15 joining date")

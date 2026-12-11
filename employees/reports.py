@@ -93,22 +93,24 @@ def directory(request, f):
 @report("shift_list", "Shift-wise Nominal Roll", STRENGTH, filters=["shift", "branch", "rank"], icon="clock", order=40,
         description="Har shift ki nafri ki list, rank-wise tarteeb mein.")
 def shift_list(request, f):
-    qs = _base(f).posted().order_by("shift__order", "rank__order", "name")
+    qs = _base(f).posted().with_posting().order_by("shift__order", "rank__order", "name")
     rows = [[i, e.shift.name if e.shift else "Unassigned", e.belt_no, e.rank.name, emp_link(e), e.branch or "",
-             e.work_nature or "", e.mobile] for i, e in enumerate(qs, 1)]
+             e.work_nature or "", fmt(e.current_posting_date), e.mobile] for i, e in enumerate(qs, 1)]
     by_shift = Counter(r[1] for r in rows)
-    return Result(["#", "Shift", "Belt No", "Rank", "Name", "Branch", "Nature of Work", "Contact 1"], rows,
+    return Result(["#", "Shift", "Belt No", "Rank", "Name", "Branch", "Nature of Work", "Police-15 Joining Date",
+                   "Contact 1"], rows,
                   summary=[(k, v) for k, v in by_shift.items()] + [("Total", len(rows))])
 
 
 @report("branch_list", "Branch-wise Nominal Roll", STRENGTH, filters=["branch", "work_nature", "rank"],
         icon="layers", order=45, description="Har branch ki nafri, kaam (nature of work) aur shift ke saath.")
 def branch_list(request, f):
-    qs = _base(f).posted().order_by("branch__order", "branch__name", "rank__order", "name")
+    qs = _base(f).posted().with_posting().order_by("branch__order", "branch__name", "rank__order", "name")
     rows = [[i, e.branch.name if e.branch else "Unassigned", e.belt_no, e.rank.name, emp_link(e),
-             e.work_nature or "", e.shift or "", e.mobile] for i, e in enumerate(qs, 1)]
+             e.work_nature or "", e.shift or "", fmt(e.current_posting_date), e.mobile] for i, e in enumerate(qs, 1)]
     by_branch = Counter(r[1] for r in rows)
-    return Result(["#", "Branch", "Belt No", "Rank", "Name", "Nature of Work", "Shift", "Contact 1"], rows,
+    return Result(["#", "Branch", "Belt No", "Rank", "Name", "Nature of Work", "Shift", "Police-15 Joining Date",
+                   "Contact 1"], rows,
                   summary=[(k, v) for k, v in by_branch.items()] + [("Total", len(rows))])
 
 
@@ -236,7 +238,7 @@ def departures(request, f):
             for i, s in enumerate(qs.order_by("transfer_date"), 1)]
     reasons = Counter(r[6] for r in rows)
     return Result(["#", "Transfer Date", "Belt No", "Rank", "Name", "Went To", "Reason", "Order No",
-                   "Posted Since", "Stay"], rows, subtitle=f"{fmt(f['date_from'])} se {fmt(f['date_to'])}",
+                   "Police-15 Joining Date", "Stay"], rows, subtitle=f"{fmt(f['date_from'])} se {fmt(f['date_to'])}",
                   summary=list(reasons.items()) + [("Total departures", len(rows))])
 
 
@@ -291,7 +293,7 @@ def long_posting(request, f):
     rows = [[i, s.employee.belt_no, s.employee.rank.name, emp_link(s.employee), s.employee.shift or "",
              fmt(s.posting_date), s.duration, s.employee.total_p15_text]
             for i, s in enumerate(stints.order_by("posting_date"), 1)]
-    return Result(["#", "Belt No", "Rank", "Name", "Shift", "Posted Since", "Current Stay", "Police-15, Calling Center Total"],
+    return Result(["#", "Belt No", "Rank", "Name", "Shift", "Police-15 Joining Date", "Current Stay", "Police-15, Calling Center Total"],
                   rows, subtitle=f"{years} saal se zyada", summary=[("Total", len(rows))])
 
 

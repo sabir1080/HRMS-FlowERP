@@ -262,7 +262,8 @@ class PostingStint(TimeStampedModel):
     employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="stints")
 
     # Arrival at Police-15, Calling Center
-    posting_date = models.DateField("Posting date (Police-15, Calling Center par aamad)")
+    posting_date = models.DateField("Police-15 joining date",
+                                    help_text="Police-15, Calling Center par aamad (joining) ki tareekh.")
     from_unit = models.ForeignKey(Unit, on_delete=models.PROTECT, null=True, blank=True,
                                   related_name="sent_stints", verbose_name="Unit",
                                   help_text="Woh unit / district jahan se deputation par aaya.")
