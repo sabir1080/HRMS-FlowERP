@@ -132,6 +132,14 @@ def employee_delete(request, pk):
                                                             "page_title": "Delete Employee"})
 
 
+def _sync_login(request, emp):
+    from accounts.services import sync_login_with_posting
+
+    msg = sync_login_with_posting(emp)
+    if msg:
+        messages.info(request, msg)
+
+
 def employee_links(emp):
     """Records that keep an employee from being deleted (leaves, attendance, payslips, login account...).
 
@@ -164,6 +172,7 @@ def stint_create(request, pk):
             emp.service_status = Employee.ServiceStatus.ACTIVE
             emp.save()
         messages.success(request, f"'{emp.name}' ki Police-15, Calling Center par nayi posting darj ho gayi.")
+        _sync_login(request, emp)
         return redirect("employee_detail", pk=emp.pk)
     return render(request, "employees/stint_form.html", {
         "form": form, "emp": emp, "mode": "posting", "page_title": "New Posting (Aamad)"})
@@ -186,6 +195,7 @@ def stint_transfer(request, pk):
                 emp.service_status = new_status
                 emp.save()
         messages.success(request, f"'{emp.name}' ka transfer / rawangi darj ho gayi.")
+        _sync_login(request, emp)
         return redirect("employee_detail", pk=emp.pk)
     return render(request, "employees/stint_form.html", {
         "form": form, "emp": emp, "stint": stint, "mode": "transfer", "page_title": "Transfer (Rawangi)"})
@@ -199,6 +209,7 @@ def stint_edit(request, pk):
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Posting record theek kar diya gaya.")
+        _sync_login(request, stint.employee)
         return redirect("employee_detail", pk=stint.employee_id)
     return render(request, "employees/stint_form.html", {
         "form": form, "emp": stint.employee, "stint": stint, "mode": "edit", "page_title": "Edit Posting Record"})
@@ -209,8 +220,10 @@ def stint_edit(request, pk):
 def stint_delete(request, pk):
     stint = get_object_or_404(PostingStint, pk=pk)
     if request.method == "POST":
-        emp_id = stint.employee_id
+        emp = stint.employee
+        emp_id = emp.pk
         stint.delete()
         messages.success(request, "Posting record delete kar diya gaya.")
+        _sync_login(request, emp)
         return redirect("employee_detail", pk=emp_id)
     return redirect("employee_detail", pk=stint.employee_id)

@@ -17,6 +17,9 @@ class User(AbstractUser):
     full_name = models.CharField(max_length=120, blank=True)
     designation = models.CharField(max_length=80, blank=True)
     mobile = models.CharField(max_length=20, blank=True)
+    # Set when the login was switched off because the linked employee left Police-15, Calling Center;
+    # the login comes back by itself on a new posting. Cleared whenever the account is switched on again.
+    disabled_by_transfer = models.BooleanField(default=False, editable=False)
 
     class Meta:
         verbose_name = "user"
@@ -24,6 +27,14 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.full_name or self.username
+
+    def save(self, *args, **kwargs):
+        if self.is_active and self.disabled_by_transfer:
+            self.disabled_by_transfer = False
+            uf = kwargs.get("update_fields")
+            if uf is not None:
+                kwargs["update_fields"] = set(uf) | {"disabled_by_transfer"}
+        super().save(*args, **kwargs)
 
     @property
     def is_super_admin(self) -> bool:

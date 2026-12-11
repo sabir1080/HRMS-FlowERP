@@ -16,7 +16,7 @@
           <td><span class="badge {% if u.is_super_admin %}badge-gold{% elif u.role == 'admin' %}badge-primary{% endif %} plain">{{ u.role_label }}</span></td>
           <td>{{ u.mobile|default:"—" }}</td>
           <td class="muted">{{ u.last_login|date:"d-m-Y H:i"|default:"Kabhi nahi" }}</td>
-          <td>{% if u.is_active %}<span class="badge badge-good">Active</span>{% else %}<span class="badge">Disabled</span>{% endif %}</td>
+          <td>{% if u.is_active %}<span class="badge badge-good">Active</span>{% else %}<span class="badge">Disabled</span>{% if u.disabled_by_transfer %}<br><small class="muted">Transfer ki wajah se</small>{% endif %}{% endif %}</td>
           <td class="right"><div class="actions" style="justify-content:flex-end">
             <a class="btn btn-ghost btn-sm" href="{% url 'user_update' u.pk %}"><svg class="ic ic-sm"><use href="#i-edit"/></svg> Edit</a>
             {% if u != user %}<form method="post" action="{% url 'user_delete' u.pk %}" data-confirm="User '{{ u.username }}' hatayein? Agar is ka purana record hai to sirf Disabled hoga.">{% csrf_token %}<button class="btn btn-ghost btn-sm" aria-label="Delete"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form>{% endif %}

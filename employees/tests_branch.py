@@ -122,3 +122,62 @@ class JoiningDateTests(BaseCase):
             self.assertContains(r, "10-01-2024")
         r = self.client.get(reverse("employee_create"))
         self.assertContains(r, "Police-15 joining date")
+
+
+class LoginFollowsPostingTests(BaseCase):
+    """A linked login is switched off on transfer and back on at a new posting."""
+
+    def _transfer(self, emp, on=None):
+        from datetime import date as _d, timedelta
+
+        on = on or _d.today() - timedelta(days=1)
+        return self.client.post(reverse("stint_transfer", args=[emp.pk]), {
+            "transfer_date": on.isoformat(), "transfer_reason": "transfer", "new_to_unit": "SSU"}, follow=True)
+
+    def test_transfer_disables_and_new_posting_restores(self):
+        from datetime import date as _d
+
+        from accounts.models import User
+
+        u = User.objects.create_user("ali", password="x-Strong-pass-1", role="employee", employee=self.emp)
+        r = self._transfer(self.emp)
+        self.assertContains(r, "login band kar diya gaya")
+        u.refresh_from_db()
+        self.assertFalse(u.is_active)
+        self.assertTrue(u.disabled_by_transfer)
+        self.assertFalse(self.client.login(username="ali", password="x-Strong-pass-1"))
+        self.client.force_login(self.su)
+        self.assertContains(self.client.get(reverse("user_list")), "Transfer ki wajah se")
+
+        r = self.client.post(reverse("stint_create", args=[self.emp.pk]), {"posting_date": _d.today().isoformat()},
+                             follow=True)
+        self.assertContains(r, "dobara chalu")
+        u.refresh_from_db()
+        self.assertTrue(u.is_active)
+        self.assertFalse(u.disabled_by_transfer)
+        self.assertTrue(self.client.login(username="ali", password="x-Strong-pass-1"))
+
+    def test_hand_disabled_login_stays_off(self):
+        from datetime import date as _d
+
+        from accounts.models import User
+
+        u = User.objects.create_user("ali2", password="x-Strong-pass-1", role="employee", employee=self.emp,
+                                     is_active=False)
+        self._transfer(self.emp)
+        u.refresh_from_db()
+        self.assertFalse(u.disabled_by_transfer)          # it was off already, not by this rule
+        self.client.post(reverse("stint_create", args=[self.emp.pk]), {"posting_date": _d.today().isoformat()})
+        u.refresh_from_db()
+        self.assertFalse(u.is_active)
+
+    def test_only_super_admin_is_never_locked_out(self):
+        from accounts.models import User
+
+        User.objects.filter(pk=self.su.pk).update(role="admin")   # leave one super admin: the linked one
+        boss = User.objects.create_user("chief", password="x-Strong-pass-1", role="superadmin", employee=self.emp)
+        self.client.force_login(boss)
+        r = self._transfer(self.emp)
+        boss.refresh_from_db()
+        self.assertTrue(boss.is_active)
+        self.assertContains(r, "akela Super Admin")
