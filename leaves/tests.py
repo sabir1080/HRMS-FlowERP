@@ -199,7 +199,8 @@ class LeaveViewTests(LeaveBase):
                            ("employee_detail", [self.emp.pk])]:
             self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 200, name)
         r = self.client.get(reverse("leave_balance_api") + f"?employee={self.emp.pk}")
-        self.assertEqual(len(r.json()["balances"]), 3)
+        # CL, EL, ML: Maternity is not offered for a male employee.
+        self.assertEqual([b["code"] for b in r.json()["balances"]], ["CL", "EL", "ML"])
 
     def test_leave_reports(self):
         for key, rep in REPORTS.items():
@@ -239,3 +240,19 @@ class LeaveTypeDeleteTests(LeaveBase):
         t = LeaveType.objects.create(name="Study Leave", code="SL", credit_method="manual")
         self.client.post(reverse("leave_types"), {"delete": t.pk})
         self.assertFalse(LeaveType.objects.filter(pk=t.pk).exists())
+
+
+class MaternityTests(LeaveBase):
+    def test_maternity_for_female_only(self):
+        from django.core.exceptions import ValidationError
+
+        mat = LeaveType.objects.get(code="MAT")
+        self.assertEqual(mat.gender, "F")
+        her = Employee.objects.create(name="Sana Bibi", cnic="42101-3333333-2", rank=Rank.objects.first(),
+                                      gender="F")
+        PostingStint.objects.create(employee=her, posting_date=date(self.y - 2, 1, 1))
+        services.run_credits(self.year)
+        self.assertEqual(balance(her, mat), Decimal("90"))
+        self.assertEqual(balance(self.emp, mat), Decimal("0"))      # male: no credit
+        with self.assertRaises(ValidationError):
+            self.make(mat, date(self.y, 1, 2), date(self.y, 1, 5))  # self.emp is male

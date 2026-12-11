@@ -81,7 +81,8 @@ def leave_balances(request, f):
         emps = emps.filter(shift=f["shift"])
     sums = {(r["employee"], r["leave_type"]): r["s"] for r in LeaveEntry.objects.filter(employee__in=emps)
             .values("employee", "leave_type").annotate(s=Sum("days"))}
-    rows = [[i, e.belt_no, e.rank.name, emp_link(e)] + [n(sums.get((e.pk, t.pk))) for t in types]
+    rows = [[i, e.belt_no, e.rank.name, emp_link(e)] +
+            [n(sums.get((e.pk, t.pk))) if t.gender in ("", e.gender) else "—" for t in types]
             for i, e in enumerate(emps, 1)]
     return Result(["#", "Belt No", "Rank", "Name"] + [t.code for t in types], rows,
                   numeric_cols=tuple(range(4, 4 + len(types))), subtitle=f"As on {fmt(timezone.localdate())}")

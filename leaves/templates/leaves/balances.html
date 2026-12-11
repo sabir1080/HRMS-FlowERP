@@ -20,7 +20,7 @@
         <td class="muted">{{ forloop.counter }}</td>
         <td><a class="row-link" href="{% url 'leave_card' r.emp.pk %}">{{ r.emp.name }}</a>{% if r.emp.belt_no %} <small class="muted">{{ r.emp.belt_no }}</small>{% endif %}</td>
         <td>{{ r.emp.rank.name }}</td>
-        {% for b in r.bals %}<td class="num" {% if b < 0 %}style="color:var(--critical);font-weight:700"{% endif %}>{{ b|floatformat:"-1" }}</td>{% endfor %}
+        {% for b in r.bals %}{% if b is None %}<td class="num faint">—</td>{% else %}<td class="num" {% if b < 0 %}style="color:var(--critical);font-weight:700"{% endif %}>{{ b|floatformat:"-1" }}</td>{% endif %}{% endfor %}
         <td class="right no-print">{% if perm.edit %}<a class="btn btn-ghost btn-sm" href="{% url 'leave_create' %}?employee={{ r.emp.pk }}"><svg class="ic ic-sm"><use href="#i-plus"/></svg> Leave</a>{% endif %}</td>
       </tr>
     {% empty %}

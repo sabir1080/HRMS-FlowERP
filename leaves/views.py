@@ -297,7 +297,7 @@ def balance_api(request):
         return JsonResponse({"balances": []})
     bals = balances_for(emp)
     rows = [{"id": t.pk, "code": t.code, "name": t.name, "color": t.color, "balance": float(bals.get(t.pk, 0))}
-            for t in LeaveType.objects.filter(is_active=True)]
+            for t in LeaveType.objects.filter(is_active=True, gender__in=["", emp.gender])]
     last = emp.leaves.filter(status="approved").select_related("leave_type").first()
     return JsonResponse({"balances": rows, "last": f"{last.leave_type.code} {last.start_date:%d-%m-%Y} se "
                                                     f"{last.end_date:%d-%m-%Y} ({num(last.days)} din)" if last else ""})
@@ -316,9 +316,12 @@ def balance_list(request):
     sums = {}
     for r in LeaveEntry.objects.filter(employee__in=emps).values("employee", "leave_type").annotate(s=Sum("days")):
         sums[(r["employee"], r["leave_type"])] = r["s"]
-    rows = [{"emp": e, "bals": [sums.get((e.pk, t.pk), Decimal(0)) for t in types]} for e in emps]
+    # None = this leave type is not for this employee (e.g. Maternity for a male employee): shown as "—".
+    rows = [{"emp": e, "bals": [sums.get((e.pk, t.pk), Decimal(0)) if t.gender in ("", e.gender) else None
+                                for t in types]} for e in emps]
     if request.GET.get("export") == "xlsx" and is_enabled("excel_export", request):
-        data = [[i, r["emp"].belt_no, r["emp"].rank.name, r["emp"].name] + [float(b) for b in r["bals"]]
+        data = [[i, r["emp"].belt_no, r["emp"].rank.name, r["emp"].name] +
+                [float(b) if b is not None else "" for b in r["bals"]]
                 for i, r in enumerate(rows, 1)]
         return xlsx_response("Leave Balances", ["#", "Belt No", "Rank", "Name"] + [t.code for t in types], data)
     return render(request, "leaves/balances.html", {"rows": rows, "types": types, "q": q,
@@ -348,7 +351,7 @@ def _card_data(emp, year):
                        .select_related("application").order_by("date", "id"))
         before = LeaveEntry.objects.filter(employee=emp, leave_type=t, date__lt=year.start_date).exclude(
             year=year).aggregate(s=Sum("days"))["s"] or Decimal(0)
-        if not entries and before == 0 and not t.is_active:
+        if not entries and before == 0 and (not t.is_active or t.gender not in ("", emp.gender)):
             continue
         running = before
         lines = []
