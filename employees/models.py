@@ -324,6 +324,19 @@ class PostingStint(TimeStampedModel):
                                "se takra rahi hain.")
                     raise ValidationError(msg)
 
+        if self.pk and self.employee_id:
+            old = PostingStint.objects.filter(pk=self.pk).values("posting_date", "transfer_date").first()
+            if old:
+                stranded = leaves_left_uncovered(self.employee_id, old["posting_date"], old["transfer_date"],
+                                                 exclude_stint=self.pk,
+                                                 new_range=(self.posting_date, self.transfer_date))
+                if stranded:
+                    a = stranded[0]
+                    raise ValidationError(
+                        f"Is employee ki {a.leave_type.code} chhutti {a.start_date:%d-%m-%Y} se {a.end_date:%d-%m-%Y} "
+                        "tak darj hai, jo is posting ki nayi tareekhon se bahar reh jayegi. Pehle chhutti ki tareekh "
+                        "theek karein ya cancel karein, phir posting / transfer darj karein.")
+
     @property
     def is_open(self):
         return self.transfer_date is None
@@ -336,3 +349,23 @@ class PostingStint(TimeStampedModel):
     @property
     def duration(self) -> str:
         return duration_text(self.duration_days)
+
+
+def leaves_left_uncovered(employee_id, old_start, old_end, exclude_stint=None, new_range=None):
+    """Active leaves inside a posting's old dates that would no longer fall inside any posting.
+
+    new_range=(start, end or None) is the posting's new dates; None means the posting is being deleted.
+    """
+    from django.apps import apps
+
+    if not apps.is_installed("leaves"):
+        return []
+    LeaveApplication = apps.get_model("leaves", "LeaveApplication")
+    end = old_end or date.max
+    leaves = LeaveApplication.objects.filter(employee_id=employee_id, status__in=("approved", "pending"),
+                                             start_date__lte=end, end_date__gte=old_start).select_related("leave_type")
+    ranges = [(s.posting_date, s.transfer_date or date.max) for s in
+              PostingStint.objects.filter(employee_id=employee_id).exclude(pk=exclude_stint)]
+    if new_range and new_range[0]:
+        ranges.append((new_range[0], new_range[1] or date.max))
+    return [a for a in leaves if not any(a.start_date >= r0 and a.end_date <= r1 for r0, r1 in ranges)]

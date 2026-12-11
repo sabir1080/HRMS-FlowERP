@@ -220,8 +220,17 @@ def stint_edit(request, pk):
 def stint_delete(request, pk):
     stint = get_object_or_404(PostingStint, pk=pk)
     if request.method == "POST":
+        from .models import leaves_left_uncovered
+
         emp = stint.employee
         emp_id = emp.pk
+        stranded = leaves_left_uncovered(emp_id, stint.posting_date, stint.transfer_date, exclude_stint=stint.pk)
+        if stranded:
+            a = stranded[0]
+            messages.error(request, f"Yeh posting delete nahi ho sakti: is ke dauran {a.leave_type.code} chhutti "
+                                    f"{a.start_date:%d-%m-%Y} se {a.end_date:%d-%m-%Y} tak darj hai. Pehle chhutti "
+                                    "cancel karein.")
+            return redirect("employee_detail", pk=emp_id)
         stint.delete()
         messages.success(request, "Posting record delete kar diya gaya.")
         _sync_login(request, emp)

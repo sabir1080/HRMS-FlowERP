@@ -488,5 +488,7 @@ def year_close(request, pk):
     elif request.method == "POST":
         messages.error(request, f"Tasdeeq ke liye saal ({year.year}) likhein.")
     totals = {"lapse": sum(r["lapse"] for r in rows), "carry": sum(r["carry"] for r in rows)}
+    waiting = year.applications.filter(status=LeaveApplication.Status.PENDING).count() if year.is_open else 0
     return render(request, "leaves/year_close.html", {"year": year, "rows": rows, "can_close": can_close,
+                                                     "waiting": waiting,
                                                      "totals": totals, "page_title": f"Year-end Closing {year.year}"})

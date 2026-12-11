@@ -84,6 +84,8 @@ class CalcTests(PayBase):
         app.days = 3
         app.save()
         AttendanceRecord.objects.create(employee=self.a, date=date(2026, 3, 20), status="A")
+        # Marked absent on a day of approved leave: cut once (as leave), not twice.
+        AttendanceRecord.objects.create(employee=self.a, date=date(2026, 3, 11), status="A")
         s = PaySetting.get()
         s.deduct_absent = True
         s.save()
