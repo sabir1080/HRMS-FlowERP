@@ -39,13 +39,13 @@ def system_page(request):
     })
 
 
-def _restarting(request, title, text, stop=False):
+def _restarting(request, title, text, stop=False, back="system"):
     if stop:
         system.schedule_stop()
     else:
         system.schedule_restart()
     return render(request, "core/system_restart.html", {"title": title, "text": text, "stop": stop,
-                                                        "boot": BOOT_ID, "page_title": title})
+                                                        "boot": BOOT_ID, "back": back, "page_title": title})
 
 
 @require_POST

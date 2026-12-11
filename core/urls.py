@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views, views_system
+from . import views, views_computers, views_system
 
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
@@ -20,4 +20,8 @@ urlpatterns = [
     path("settings/system/stop/", views_system.system_stop, name="system_stop"),
     path("settings/system/autostart/", views_system.system_autostart, name="system_autostart"),
     path("system/ping/", views_system.system_ping, name="system_ping"),
+    path("settings/computers/", views_computers.computers, name="computers"),
+    path("settings/computers/switch/", views_computers.computers_toggle, name="computers_toggle"),
+    path("settings/computers/<int:pk>/delete/", views_computers.computers_delete, name="computers_delete"),
+    path("settings/computers/firewall/", views_computers.computers_firewall, name="computers_firewall"),
 ]

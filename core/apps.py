@@ -15,7 +15,15 @@ class CoreConfig(AppConfig):
         from .models import Rank, Shift, SiteSetting, Unit
         from .registry import register_feature, register_nav, register_planned_module
 
-        audit.track(Rank, Shift, Unit, SiteSetting)
+        from django.db.models.signals import post_delete, post_save
+
+        from .models import AllowedComputer
+        from .security import clear_remote_cache
+
+        audit.track(Rank, Shift, Unit, SiteSetting, AllowedComputer)
+        for model in (AllowedComputer, SiteSetting):
+            post_save.connect(clear_remote_cache, sender=model, dispatch_uid=f"remote_cache_save_{model.__name__}")
+            post_delete.connect(clear_remote_cache, sender=model, dispatch_uid=f"remote_cache_del_{model.__name__}")
 
         # Core features
         register_feature("audit_log", "Audit Log", "feature",
@@ -49,6 +57,8 @@ class CoreConfig(AppConfig):
                      section="Administration", action="audit", match="/settings/audit")
         register_nav("core", "Backup & Update", "system", icon="database", order=950,
                      section="Administration", action="settings", match="/settings/system")
+        register_nav("core", "Doosre Computers", "computers", icon="grid", order=960,
+                     section="Administration", action="settings", match="/settings/computers")
 
         # 'core' is always on; it exists so nav items can reference it.
         register_feature("core", "Core System", "system", "Hamesha ON", order=0)

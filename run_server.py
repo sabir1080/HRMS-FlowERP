@@ -53,13 +53,9 @@ def _log_to_file_if_no_console():
 
 
 def lan_ips():
-    ips = set()
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            ips.add(info[4][0])
-    except OSError:
-        pass
-    return sorted(ip for ip in ips if not ip.startswith("127."))
+    from core.system import this_computer_ips
+
+    return this_computer_ips()
 
 
 def already_running(port):
@@ -155,6 +151,18 @@ def apply_pending_restore():
         _write_status("restore", False, f"Restore nahi ho saka: {exc}. Purana data waise hi hai.")
 
 
+def remote_access_on(settings):
+    """True when the Super Admin switched on "Doosre Computers" (standalone mode only)."""
+    if not settings.STANDALONE:
+        return False
+    try:
+        from core.models import SiteSetting
+
+        return bool(SiteSetting.get().remote_access)
+    except Exception:
+        return False
+
+
 def daily_backup_loop():
     """One automatic backup a day while HRMS is running (checked every hour)."""
     from django.db import close_old_connections
@@ -193,7 +201,6 @@ def main():
     apply_pending_restore()
     django.setup()   # also reads .env
     port = args.port or int(os.environ.get("PORT", "8000"))
-    host = args.host or ("127.0.0.1" if settings.STANDALONE else "0.0.0.0")
     local_url = f"http://127.0.0.1:{port}/"
     open_browser = not args.no_browser and not os.environ.get("RENDER_EXTERNAL_HOSTNAME")
 
@@ -206,10 +213,14 @@ def main():
         return
 
     os.environ["HRMS_LAUNCHER"] = "1"   # lets the System page restart / update / stop the server
-    os.environ["PORT"] = str(port)        # a restart (core.system._relaunch) keeps the same port and host
-    os.environ["HOST"] = host
+    os.environ["PORT"] = str(port)        # a restart (core.system._relaunch) keeps the same port
+    if args.host:
+        os.environ["HOST"] = args.host
     call_command("migrate", interactive=False, verbosity=0)
     call_command("collectstatic", interactive=False, verbosity=0)
+    remote = remote_access_on(settings)
+    host = args.host or ("0.0.0.0" if (not settings.STANDALONE or remote) else "127.0.0.1")
+    os.environ["HRMS_HOST_BOUND"] = host  # lets "Doosre Computers" show whether a restart is still needed
 
     from waitress import serve
 
@@ -221,9 +232,11 @@ def main():
     print("=" * 64)
     print(f" Police-15, Calling Center, Airport, Karachi - HRMS ({datetime.now():%d-%m-%Y %H:%M})")
     print(f"   This computer : {local_url}")
-    if settings.STANDALONE:
+    if settings.STANDALONE and not remote:
         print("   Standalone: sirf isi computer par chalta hai (network se band).")
     else:
+        if remote:
+            print("   Doosre Computers: sirf list wale computers khol sakte hain.")
         for ip in lan_ips():
             print(f"   Office network: http://{ip}:{port}/")
     print("=" * 64)

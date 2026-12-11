@@ -67,7 +67,8 @@ Poori aasan hidayat: **[OFFICE_SETUP.md](OFFICE_SETUP.md)**. Mukhtasar:
 - **Standalone lock:** sirf isi computer (`127.0.0.1`) ko jawab. Koi aur address = "Access denied".
 - **Login lock:** 5 dafa ghalat password par woh username 15 minute ke liye band.
 - **Auto logout:** 30 minute koi kaam na ho to khud logout.
-- **Network mode (baad mein, agar zarurat ho):** `.env` mein `SERVER_MODE=network` aur `ALLOWED_NETWORKS=127.0.0.1/32,192.168.1.0/24`, phir `firewall_setup.bat` (Run as administrator).
+- **Doosre Computers:** Administration → Doosre Computers mein jin IP addresses ko add karein (sirf daftar ke private address), sirf wahi computers `http://<production-ip>:8000` khol sakte hain, har user apne role ke mutabiq. Switch on/off, Firewall rule (Windows "Yes" ke saath), list se hatate hi fauran band.
+- **Network mode (purana tareeqa, poora network):** `.env` mein `SERVER_MODE=network` aur `ALLOWED_NETWORKS=127.0.0.1/32,192.168.1.0/24`, phir `firewall_setup.bat` (Run as administrator).
 - **Internet par na kholein:** port forwarding, Cloudflare Tunnel, ngrok, AnyDesk ya TeamViewer production computer par na lagayein.
 
 ## Cloud demo (sirf farzi data)

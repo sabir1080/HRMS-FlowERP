@@ -64,7 +64,14 @@ RENDER_HOST = env("RENDER_EXTERNAL_HOSTNAME")
 SERVER_MODE = "network" if RENDER_HOST else env("SERVER_MODE", "standalone").strip().lower()
 STANDALONE = SERVER_MODE != "network"
 
-ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "127.0.0.1,localhost,[::1]" if STANDALONE else "*")
+# Standalone: the address in the browser must be this computer's name, localhost or an office-network IP
+# (checked in core.security.LanOnlyMiddleware), which blocks DNS-rebinding tricks from other websites
+# while still letting the "Doosre Computers" open http://<this-computer-ip>:8000 even if that IP changes.
+# (Off while running the test suite, whose client uses the host name "testserver"; tested separately.)
+import sys as _sys
+
+LOCAL_HOST_CHECK = STANDALONE and not env("ALLOWED_HOSTS") and "test" not in _sys.argv[1:2]
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "*")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
 if RENDER_HOST:
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")

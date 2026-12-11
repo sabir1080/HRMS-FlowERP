@@ -17,7 +17,7 @@
     fetch("{% url 'system_ping' %}", {cache: "no-store"})
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d.boot && d.boot !== boot) { window.location.href = "{% url 'system' %}"; }
+        if (d.boot && d.boot !== boot) { window.location.href = "{% url back|default:'system' %}"; }
         else { setTimeout(check, 2000); }
       })
       .catch(function () { setTimeout(check, 2000); });

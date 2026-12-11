@@ -10,7 +10,7 @@ Koi `.bat` file chalane ki zarurat nahi. Pehli dafa ek **Setup** file chalti hai
 | Data | Sirf farzi (test) data | Asal employees ka data |
 | Kaun kholega | Sirf aap | Sirf woh computer |
 
-HRMS **sirf usi computer par khulta hai jahan install hai**. Network ka koi doosra computer, internet ya koi aur jagah isay nahi khol sakti.
+HRMS **sirf usi computer par khulta hai jahan install hai**. Agar kisi aur computer (maslan Incharge sahib) ko ijazat deni ho to neeche "Doosre computer se HRMS kholna" dekhein. Internet se HRMS kabhi nahi khulta.
 
 ---
 
@@ -54,6 +54,26 @@ Yeh dono files development computer par GitHub ke **Releases** page se download 
 | **Naya update lagayein** | `HRMS-update-....zip` chunein aur button dabayein. Backup khud banta hai, HRMS ek minute mein naya ho kar wapas aa jata hai. **Data ko kuch nahi hota.** |
 | **Restart** / **HRMS band karein** | HRMS ko restart ya band karta hai. Dobara kholne ke liye Desktop ka icon dabayein. |
 | **Windows ke saath shuru** | On karein to computer on hote hi HRMS khud chal jata hai. |
+
+---
+
+## Doosre computer se HRMS kholna (maslan Incharge Police-15)
+Aap jin computers ka IP likhenge, **sirf wahi** daftar ke network par HRMS khol sakenge. Har shakhs apne **login aur role** ke mutabiq kaam karega (Viewer sirf dekhega, Clerk entry karega...).
+
+**Production computer par (Super Admin):**
+1. Jis computer ko ijazat deni hai, us par `Windows + R` dabayein, `cmd` likhein, phir `ipconfig` likhein. **IPv4 Address** likh lein (maslan `192.168.1.35`).
+2. HRMS mein **Administration → Doosre Computers → Computer add karein**: naam (maslan "Incharge ka computer") aur IP likh kar **Save** karein.
+3. **On karein** dabayein. HRMS kuch second mein restart ho kar wapas aa jayega.
+4. **Firewall update karein** dabayein. Windows "Yes/No" poochega: **Yes**. (Yeh button production computer par khud baith kar dabayein.) Agar Windows "Allow access" bhi poochay to **Allow access** dabayein.
+5. Page par jo address likha hai (maslan `http://192.168.1.20:8000`), woh note kar lein.
+6. Us shakhs ke liye **Users & Roles** mein login banayein (maslan role **Viewer**).
+
+**Doosre computer par:** Chrome kholein, upar wala address likhein, login karein. Bookmark bana lein.
+
+- Kisi computer se ijazat wapas: list mein **Band** karein ya **Delete** dabayein. Asar fauran hota hai. Phir Firewall update karein.
+- Sab band: **Band karein** dabayein. HRMS phir sirf production computer par khulega.
+- Dono computers ko **fixed IP** dilwayein (IT shakhs router mein "DHCP reservation" kar de), warna IP badalne par list update karni padegi.
+- Production computer on ho aur HRMS chal raha ho, tabhi doosre computer khol sakte hain.
 
 ---
 

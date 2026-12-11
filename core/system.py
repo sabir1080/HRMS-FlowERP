@@ -302,3 +302,80 @@ def sqlite_ok():
         return ok
     except sqlite3.Error:
         return False
+
+
+# ------------------------------------------------------------------ "Doosre Computers": addresses & firewall
+FIREWALL_RULE = "HRMS - Doosre Computers"
+
+
+def this_computer_ips():
+    """This computer's office-network IPv4 addresses (what the other computers type in Chrome)."""
+    import socket
+
+    ips = set()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.add(info[4][0])
+    except OSError:
+        pass
+    # The address Windows would use to reach the office network (nothing is actually sent).
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.254.254.254", 1))
+            ips.add(s.getsockname()[0])
+    except OSError:
+        pass
+    return sorted(ip for ip in ips if not ip.startswith(("127.", "0.")))
+
+
+def server_port():
+    return int(os.environ.get("PORT", "8000"))
+
+
+def listening_on_network():
+    """True when this server process listens on the office network (not only on 127.0.0.1)."""
+    return os.environ.get("HRMS_HOST_BOUND", "") not in ("", "127.0.0.1", "localhost", "::1")
+
+
+def firewall_command(ips, port):
+    """The netsh commands (run elevated) that allow only these addresses on HRMS's port.
+    ips are validated AllowedComputer values (addresses / CIDR ranges), never free text."""
+    delete = f'netsh advfirewall firewall delete rule name="{FIREWALL_RULE}"'
+    if not ips:
+        return delete
+    remote = ",".join(ips)
+    add = (f'netsh advfirewall firewall add rule name="{FIREWALL_RULE}" dir=in action=allow protocol=TCP '
+           f'localport={int(port)} remoteip={remote} profile=any')
+    return f"{delete} & {add}"
+
+
+def firewall_rule_exists():
+    if not is_windows():
+        return None
+    try:
+        r = subprocess.run(["netsh", "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}"],
+                           capture_output=True, text=True, timeout=20)
+        return r.returncode == 0 and FIREWALL_RULE in r.stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def apply_firewall(ips, port):
+    """Ask Windows for administrator permission (UAC "Yes/No" on THIS computer's screen) and set the rule.
+    Returns (ok, message)."""
+    if not is_windows():
+        return False, "Firewall sirf Windows par lagta hai."
+    cmd = firewall_command(ips, port).replace("'", "")
+    ps = (f"$p = Start-Process -FilePath cmd.exe -ArgumentList '/c {cmd}' -Verb RunAs -WindowStyle Hidden "
+          f"-Wait -PassThru; exit $p.ExitCode")
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                           capture_output=True, text=True, timeout=180)
+    except subprocess.TimeoutExpired:
+        return False, "Is computer ki screen par Windows ne ijazat maangi thi, magar 3 minute tak jawab nahi aaya."
+    except OSError as exc:
+        return False, f"Firewall nahi badla: {exc}"
+    if r.returncode != 0:
+        return False, ("Windows ne ijazat nahi di (ya 'No' dabaya gaya). Yeh button production computer par "
+                       "khud baith kar dabayein aur Windows ke sawal par 'Yes' chunein.")
+    return True, "Windows Firewall update ho gaya."

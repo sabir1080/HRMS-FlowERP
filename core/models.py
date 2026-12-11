@@ -93,6 +93,9 @@ class SiteSetting(models.Model):
         help_text="Is se zyada arse se posted log 'Long Posting' report mein aayenge.")
     report_footer = models.CharField(max_length=200, blank=True,
                                      default=DEFAULT_REPORT_FOOTER)
+    remote_access = models.BooleanField(
+        "Doosre computers se kholna", default=False,
+        help_text="On karne par sirf 'Doosre Computers' ki list wale computers HRMS khol sakte hain.")
 
     CACHE_KEY = "site_setting"
 
@@ -119,6 +122,44 @@ class SiteSetting(models.Model):
             obj, _ = cls.objects.get_or_create(pk=1)
             cache.set(cls.CACHE_KEY, obj, 300)
         return obj
+
+
+class AllowedComputer(models.Model):
+    """A computer (or range) on the office network that may open HRMS when remote access is on."""
+
+    name = models.CharField("Computer ka naam", max_length=80,
+                            help_text="Pehchan ke liye, maslan: Incharge Police-15 ka computer")
+    ip = models.CharField("IP address", max_length=50, unique=True,
+                          help_text="Maslan 192.168.1.35. Poora hissa: 192.168.1.0/24")
+    is_active = models.BooleanField("Active", default=True)
+    note = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "allowed computer"
+
+    def __str__(self):
+        return f"{self.name} ({self.ip})"
+
+    def clean(self):
+        import ipaddress
+
+        from django.core.exceptions import ValidationError
+
+        raw = (self.ip or "").strip()
+        try:
+            net = ipaddress.ip_network(raw, strict=False)
+        except ValueError:
+            raise ValidationError({"ip": "Sahi IP address likhein, maslan 192.168.1.35"})
+        if net.is_loopback:
+            raise ValidationError({"ip": "Yeh isi computer ka address hai; isay likhne ki zarurat nahi."})
+        if not net.is_private:
+            raise ValidationError({"ip": "Sirf daftar ke network ka address (192.168.x.x, 10.x.x.x, 172.16-31.x.x) "
+                                         "chalega. Internet ka address nahi."})
+        if net.num_addresses > 256:
+            raise ValidationError({"ip": "Itna bara hissa nahi. Zyada se zyada /24 (256 computers)."})
+        self.ip = str(net.network_address) if net.num_addresses == 1 else str(net)
 
 
 # ------------------------------------------------------------------ Master data

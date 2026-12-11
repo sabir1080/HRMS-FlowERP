@@ -67,3 +67,11 @@ class SiteSettingForm(StyledFormMixin, forms.ModelForm):
         model = SiteSetting
         fields = ["org_name", "org_subtitle", "district", "logo", "retirement_age",
                   "retirement_alert_months", "long_posting_years", "report_footer"]
+
+
+class AllowedComputerForm(StyledFormMixin, forms.ModelForm):
+    class Meta:
+        from .models import AllowedComputer
+
+        model = AllowedComputer
+        fields = ["name", "ip", "note", "is_active"]
