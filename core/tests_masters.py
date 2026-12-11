@@ -127,3 +127,30 @@ class EmployeeDeleteTests(MasterCrudTests.__base__):
         self.assertNotContains(r, "Delete permanently")
         self.client.post(reverse("employee_delete", args=[e.pk]), {"confirm_cnic": e.cnic})
         self.assertTrue(Employee.objects.filter(pk=e.pk).exists())
+
+
+class StalePageTests(TestCase):
+    """A form from a stale page goes back to that page with a message, not a bare 403."""
+
+    def setUp(self):
+        from django.test import Client
+
+        self.c = Client(enforce_csrf_checks=True)
+        self.u = User.objects.create_user("boss2", password="x-Strong-pass-1", role="superadmin")
+
+    def test_stale_login_form_returns_to_login(self):
+        self.c.get("/login/")
+        self.c.cookies["csrftoken"] = "x" * 32   # token in the page no longer matches the cookie
+        r = self.c.post("/login/", {"username": "a", "password": "b", "csrfmiddlewaretoken": "y" * 32})
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r["Location"], "/login/")
+        r = self.c.get("/login/")
+        self.assertContains(r, "page purana ho gaya tha")
+
+    def test_stale_form_inside_app_returns_to_page(self):
+        self.c.force_login(self.u)
+        r = self.c.post("/settings/masters/", {"x": "1"}, HTTP_REFERER="http://testserver/settings/masters/?m=ranks")
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r["Location"], "http://testserver/settings/masters/?m=ranks")
+        r = self.c.post("/settings/masters/", {"x": "1"}, HTTP_REFERER="http://evil.example/")
+        self.assertEqual(r["Location"], "/")

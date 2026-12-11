@@ -211,6 +211,23 @@ def error_403(request, exception=None):
         "message": "Aap ke role ko yeh safha dekhne ki ijazat nahi. Super Admin se rabta karein."}, status=403)
 
 
+def csrf_failure(request, reason=""):
+    """A form sent from a page that went stale (logged in or out in another tab, idle logout,
+    HRMS restarted or updated) fails the CSRF check. Instead of a bare 403 page, go back to the
+    page the form came from, which now carries a fresh token, and say what happened."""
+    from django.urls import reverse
+    from django.utils.http import url_has_allowed_host_and_scheme
+
+    back = request.META.get("HTTP_REFERER", "")
+    if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()},
+                                           require_https=request.is_secure()):
+        back = reverse("login") if request.path == reverse("login") else "/"
+    messages.warning(request, "Yeh page purana ho gaya tha (shayad doosre tab mein login / logout hua, "
+                              "ya HRMS dobara chala). Kuch save nahi hua. Ab dobara karein. "
+                              "Agar baar baar aaye to browser band karke dobara kholein.")
+    return redirect(back)
+
+
 def error_404(request, exception=None):
     return render(request, "core/error.html", {
         "code": 404, "title": "Safha nahi mila",

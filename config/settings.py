@@ -73,6 +73,7 @@ import sys as _sys
 LOCAL_HOST_CHECK = STANDALONE and not env("ALLOWED_HOSTS") and "test" not in _sys.argv[1:2]
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "*")
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "")
+CSRF_FAILURE_VIEW = "core.views.csrf_failure"
 if RENDER_HOST:
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
     os.environ.setdefault("HTTPS", "true")

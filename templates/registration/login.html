@@ -25,6 +25,9 @@
       {% csrf_token %}
       <h2>Khush aamdeed</h2>
       <p class="muted" style="margin-bottom:24px">Apne account se login karein.</p>
+      {% for m in messages %}
+        <div class="alert alert-{% if m.level_tag == 'error' %}error{% else %}warning{% endif %}"><svg class="ic"><use href="#i-info"/></svg><div>{{ m }}</div></div>
+      {% endfor %}
       {% if form.errors %}
         <div class="alert alert-error"><svg class="ic"><use href="#i-alert"/></svg><div>{% for e in form.non_field_errors.as_data %}{% if e.code == "locked" %}{{ e.message }}{% else %}Username ya password ghalat hai.{% endif %}{% empty %}Username ya password ghalat hai.{% endfor %}</div></div>
       {% endif %}
