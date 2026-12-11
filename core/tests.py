@@ -13,6 +13,10 @@ NETWORK_MODE = ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.16
 
 @override_settings(ALLOWED_NETWORKS=NETWORK_MODE)
 class LanOnlyTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User.objects.create_user("boss", password="x-Strong-pass-1", role="superadmin")
+
     def test_private_addresses_allowed(self):
         for ip in ("127.0.0.1", "192.168.1.25", "10.0.0.7", "172.20.1.1", "::1", "::ffff:192.168.1.9"):
             self.assertTrue(ip_allowed(ip), ip)
@@ -48,6 +52,7 @@ class LanOnlyTests(TestCase):
 class LoginLockTests(TestCase):
     def setUp(self):
         cache.clear()
+        User.objects.create_user("boss", password="x-Strong-pass-1", role="superadmin")
         User.objects.create_user("clerk1", password="x-Strong-pass-1", role="clerk")
 
     def login(self, password):

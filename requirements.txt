@@ -5,3 +5,4 @@ pillow>=10.0
 openpyxl>=3.1
 # For PostgreSQL (optional, set DB_ENGINE=postgres in .env):
 # psycopg[binary]>=3.1
+tzdata; sys_platform == "win32"   # Windows has no time zone database of its own

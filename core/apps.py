@@ -47,6 +47,8 @@ class CoreConfig(AppConfig):
                      section="Administration", action="settings", match="/settings/organisation")
         register_nav("audit_log", "Audit Log", "audit_log", icon="history", order=940,
                      section="Administration", action="audit", match="/settings/audit")
+        register_nav("core", "Backup & Update", "system", icon="database", order=950,
+                     section="Administration", action="settings", match="/settings/system")
 
         # 'core' is always on; it exists so nav items can reference it.
         register_feature("core", "Core System", "system", "Hamesha ON", order=0)

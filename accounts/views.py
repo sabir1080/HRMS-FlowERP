@@ -7,7 +7,7 @@ from core.models import AuditLog
 
 from core.permissions import action_required
 
-from .forms import LoginForm, UserForm
+from .forms import FirstSetupForm, LoginForm, UserForm
 from .models import User
 
 
@@ -15,6 +15,11 @@ class LoginView(auth_views.LoginView):
     template_name = "registration/login.html"
     authentication_form = LoginForm
     redirect_authenticated_user = True
+
+    def dispatch(self, request, *args, **kwargs):
+        if needs_first_setup():
+            return redirect("first_setup")
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         # Django's LoginView puts its own "site" in the context; keep ours (organisation name etc.).
@@ -76,3 +81,25 @@ def user_delete(request, pk):
         user.delete()
         messages.success(request, f"User '{name}' delete ho gaya.")
     return redirect("user_list")
+
+
+def needs_first_setup():
+    from django.db.models import Q
+
+    return not User.objects.filter(Q(is_superuser=True) | Q(role=User.Role.SUPERADMIN)).exists()
+
+
+def first_setup(request):
+    """Fresh install: create the first Super Admin from the browser. Closed once one exists."""
+    from django.contrib.auth import login
+
+    if not needs_first_setup():
+        return redirect("login")
+    form = FirstSetupForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        messages.success(request, f"Khush aamdeed! Super Admin '{user.username}' ban gaya. "
+                                  "Ab Administration -> Organisation mein daftar ka naam check kar lein.")
+        return redirect("dashboard")
+    return render(request, "accounts/first_setup.html", {"form": form, "page_title": "Pehli dafa setup"})

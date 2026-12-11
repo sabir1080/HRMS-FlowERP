@@ -57,9 +57,11 @@ Django par bana hua system. Office ke server par chalta hai, **internet ke bagha
 Poori aasan hidayat: **[OFFICE_SETUP.md](OFFICE_SETUP.md)**. Mukhtasar:
 - **Standalone (default):** software sirf usi computer par khulta hai jahan install hai (server sirf `127.0.0.1` par sunta hai). Network ya internet se koi nahi khol sakta.
 - **Development computer** par kaam aur farzi data. **Production computer** par asal data.
-- **Pehli dafa (production):** `make_release.bat` (development) → zip USB se → extract → `start_server.bat` → `create_admin.bat` → `make_shortcut.bat`.
-- **Roz:** Desktop ka **HRMS** icon. Browser khud khulta hai. Kaali window band na karein.
-- **Update:** `make_release.bat` (development) → zip USB se production folder mein → `install_update.bat`. Pehle backup banta hai. `data` aur `.env` ko haath nahi lagta.
+- **Pehli dafa (production):** GitHub Releases se `HRMS-Setup-....exe` → chalayein → browser mein Super Admin banayein. Python ya internet ki zarurat nahi (Python Setup ke andar hai).
+- **Roz:** Desktop ka **HRMS** icon. Browser khud khulta hai, koi kaali window nahi.
+- **Backup, restore, update, restart, band karna, Windows ke saath shuru:** sab HRMS ke andar **Administration → Backup & Update** se. HRMS roz khud bhi ek backup banata hai.
+- **Update:** Releases se `HRMS-update-....zip` → Backup & Update → Update lagayein. Pehle backup banta hai. `data` aur `.env` ko haath nahi lagta.
+- **Installer kaise banta hai:** `.github/workflows/windows-installer.yml` har push par Windows par `installer/build.py` (code + embeddable Python) aur Inno Setup (`installer/hrms.iss`) se Setup banata hai, usay install karke tests aur update chala kar dekhta hai, aur `main` par Release bana deta hai.
 
 ## Hifazat
 - **Standalone lock:** sirf isi computer (`127.0.0.1`) ko jawab. Koi aur address = "Access denied".
@@ -75,10 +77,9 @@ Poori aasan hidayat: **[OFFICE_SETUP.md](OFFICE_SETUP.md)**. Mukhtasar:
 - Free plan: 15 minute koi na aaye to service so jati hai (pehli dafa khulne mein ~1 minute). Photos aur certificates har deploy par mit jate hain, kyunke free plan mein disk nahi hoti.
 
 ## Backup
-- Fauran backup: `backup_now.bat` (file `backups\` folder mein banegi)
-- Roz ka automatic backup: Windows **Task Scheduler** mein roz raat ke liye yeh command lagayein:
-  `G:\Sbr\App\HRMS-FlowERP\.venv\Scripts\python.exe G:\Sbr\App\HRMS-FlowERP\manage.py backup`
-- Backup ko doosri disk ya USB par rakhne ke liye `.env` mein `BACKUP_DIR=D:\HRMS-Backups` likhein.
+- HRMS chalte hue **roz ek backup khud** banata hai (`backups\` folder, aakhri 60 rehte hain).
+- Super Admin: **Administration → Backup & Update** se fauran backup, Download (USB ke liye), wapas lagana (restore).
+- Backup ko doosri disk par rakhne ke liye `.env` mein `BACKUP_DIR=D:\HRMS-Backups` likhein.
 
 Saara data `data\` folder mein hai: `db.sqlite3`, photos aur secret key.
 
