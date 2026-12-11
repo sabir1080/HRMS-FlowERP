@@ -12,7 +12,7 @@
       <table class="table">
         <tr><th>Version</th><td><strong>{{ version }}</strong></td></tr>
         <tr><th>Kaun khol sakta hai</th><td>{% if standalone %}Sirf yeh computer (standalone){% else %}Office network{% endif %}</td></tr>
-        <tr><th>Data ki jagah</th><td><small class="mono">{{ data_dir }}</small></td></tr>
+        <tr><th>Data ki jagah</th><td><small class="mono break-all">{{ data_dir }}</small></td></tr>
         {% if db_kb %}<tr><th>Database</th><td>{{ db_kb|floatformat:0 }} KB</td></tr>{% endif %}
         <tr><th>Aakhri backup</th><td>{% if backups %}{{ backups.0.when|date:"d-m-Y H:i" }}{% else %}<span class="badge badge-warning">Abhi koi backup nahi</span>{% endif %}</td></tr>
       </table>

@@ -580,6 +580,12 @@ input.input.file { padding: 7px; }
 
 .print-place { font-size: 13px; font-weight: 600; margin-top: 2px; }
 
+/* ------------------------------------------------------------------ system page */
+.grid > form.card { display: flex; flex-direction: column; }
+.grid > form.card > .card-body { flex: 1; align-content: start; }
+.grid > .card + .card { margin-top: 0; }
+.break-all { word-break: break-all; }
+
 /* ------------------------------------------------------------------ powered-by footer (prints) */
 .powered-by { margin-top: 18px; padding-top: 10px; border-top: 1px dashed var(--border-strong);
               text-align: center; font-size: 12px; line-height: 1.6; color: var(--muted); }
