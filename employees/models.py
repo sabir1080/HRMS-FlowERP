@@ -201,7 +201,7 @@ class Employee(TimeStampedModel):
 
     @property
     def deputed_from(self):
-        """Unit this employee came / is deputed from for the current (or latest) posting."""
+        """Unit this employee came from (is deputed from) for the current (or latest) posting."""
         if hasattr(self, "deputed_from_name"):
             return self.deputed_from_name or ""
         stints = self.stints.select_related("from_unit").order_by("-posting_date")
@@ -264,7 +264,7 @@ class PostingStint(TimeStampedModel):
     # Arrival at Police-15, Calling Center
     posting_date = models.DateField("Posting date (Police-15, Calling Center par aamad)")
     from_unit = models.ForeignKey(Unit, on_delete=models.PROTECT, null=True, blank=True,
-                                  related_name="sent_stints", verbose_name="Deputed from (came from)",
+                                  related_name="sent_stints", verbose_name="Unit",
                                   help_text="Woh unit / district jahan se deputation par aaya.")
     posting_order_no = models.CharField("Posting order no.", max_length=60, blank=True)
     posting_order_date = models.DateField("Posting order date", null=True, blank=True)

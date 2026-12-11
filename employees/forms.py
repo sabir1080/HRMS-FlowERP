@@ -165,7 +165,7 @@ class TransferForm(UnitChoiceMixin, StyledFormMixin, forms.ModelForm):
 class StintEditForm(UnitChoiceMixin, StyledFormMixin, forms.ModelForm):
     """Full correction of a posting record."""
 
-    new_from_unit = forms.CharField(label="Ya naya 'deputed from' unit", required=False)
+    new_from_unit = forms.CharField(label="Ya naya unit likhein", required=False)
     new_to_unit = forms.CharField(label="Ya naya 'went to' unit", required=False)
     unit_pairs = (("from_unit", "new_from_unit"), ("to_unit", "new_to_unit"))
 
@@ -192,6 +192,6 @@ class EmployeeFilterForm(StyledFormMixin, forms.Form):
                                          empty_label="Har kaam", label="Nature of work")
     shift = forms.ModelChoiceField(queryset=Shift.objects.all(), required=False, empty_label="Tamam shifts")
     deputed_from = forms.ModelChoiceField(queryset=Unit.objects.filter(sent_stints__isnull=False).distinct(),
-                                          required=False, empty_label="Har unit", label="Deputed from")
+                                          required=False, empty_label="Har unit", label="Unit")
     service_status = forms.ChoiceField(choices=[("", "Har status")] + list(Employee.ServiceStatus.choices),
                                        required=False)

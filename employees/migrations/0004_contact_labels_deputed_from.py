@@ -53,7 +53,7 @@ class Migration(migrations.Migration):
                 on_delete=django.db.models.deletion.PROTECT,
                 related_name="sent_stints",
                 to="core.unit",
-                verbose_name="Deputed from (came from)",
+                verbose_name="Unit",
             ),
         ),
     ]

@@ -104,6 +104,6 @@ class ContactAndDeputedFromTests(BaseCase):
         r = self.client.get(reverse("employee_list"), {"deputed_from": unit.pk})
         self.assertContains(r, "Contact Test")
         self.assertNotContains(r, "Ali Raza")
-        self.assertContains(r, "From East Zone")
+        self.assertContains(r, "Unit: East Zone")
         r = self.client.get(reverse("employee_list"), {"export": "xlsx"})
         self.assertEqual(r.status_code, 200)

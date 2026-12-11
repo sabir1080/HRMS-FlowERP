@@ -74,7 +74,7 @@
       <div><dt>Personnel no.</dt><dd class="mono">{{ emp.personnel_no|default:"—" }}</dd></div>
       <div><dt>Date of joining</dt><dd>{% if emp.date_of_joining %}{{ emp.date_of_joining|date:"d-m-Y" }} <span class="muted">({{ emp.service_length }})</span>{% else %}—{% endif %}</dd></div>
       <div><dt>Retirement date</dt><dd>{{ emp.retirement_date|date:"d-m-Y"|default:"—" }}</dd></div>
-      <div><dt>Deputed from</dt><dd>{{ emp.deputed_from|default:"—" }}</dd></div>
+      <div><dt>Unit</dt><dd>{{ emp.deputed_from|default:"—" }}</dd></div>
       <div><dt>Branch</dt><dd>{{ emp.branch.name|default:"—" }}</dd></div>
       <div><dt>Nature of work</dt><dd>{{ emp.work_nature.name|default:"—" }}</dd></div>
       <div><dt>Shift</dt><dd>{% if emp.shift %}{{ emp.shift.name }} <span class="muted">{{ emp.shift.timing }}</span>{% else %}—{% endif %}</dd></div>
@@ -128,7 +128,7 @@
             </div>
           </div>
           <div class="stint-grid">
-            <div><small>Deputed from</small>{{ s.from_unit|default:"—" }}</div>
+            <div><small>Unit</small>{{ s.from_unit|default:"—" }}</div>
             <div><small>Posting order</small>{{ s.posting_order_no|default:"—" }}{% if s.posting_order_date %} · {{ s.posting_order_date|date:"d-m-Y" }}{% endif %}</div>
             {% if not s.is_open %}
             <div><small>Went to</small>{{ s.to_unit|default:"—" }}</div>
