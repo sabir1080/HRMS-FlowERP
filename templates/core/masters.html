@@ -18,7 +18,7 @@
             {% for c in r.cells %}<td>{% if kind == 'shifts' and forloop.first %}<span class="chip"><span class="swatch" style="background:{{ r.obj.color }}"></span>{{ c }}</span>{% else %}{{ c|cell }}{% endif %}</td>{% endfor %}
             <td class="right nowrap">
               <a class="btn btn-ghost btn-sm" href="?edit={{ r.obj.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a>
-              <form method="post" style="display:inline" data-confirm="'{{ r.obj }}' delete karein?">{% csrf_token %}
+              <form method="post" style="display:inline" data-confirm="'{{ r.obj }}' delete karein? Agar kahin istemal mein hai to delete ki jagah Inactive ho jayega.">{% csrf_token %}
                 <input type="hidden" name="delete" value="{{ r.obj.pk }}">
                 <button class="btn btn-ghost btn-sm" type="submit" title="Delete"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button>
               </form>

@@ -24,7 +24,7 @@ from django.urls import reverse
 
 from .forms import (AdjustmentForm, ApprovalStepForm, CancelForm, LeaveApplicationForm, LeaveFilterForm,
                     LeaveTypeForm, SelfLeaveForm)
-from .models import (ApprovalStep, LeaveApplication, LeaveEntry, LeaveType, LeaveYear, balance, balances_for,
+from .models import (ApprovalAction, ApprovalStep, LeaveApplication, LeaveEntry, LeaveType, LeaveYear, balance, balances_for,
                      num)
 
 
@@ -240,8 +240,20 @@ def leave_approvals(request):
 def approval_steps(request):
     edit = get_object_or_404(ApprovalStep, pk=request.GET["edit"]) if request.GET.get("edit") else None
     if request.method == "POST" and request.POST.get("delete"):
-        get_object_or_404(ApprovalStep, pk=request.POST["delete"]).delete()
-        messages.success(request, "Level hata diya gaya.")
+        from core.usage import deactivated_message
+
+        step = get_object_or_404(ApprovalStep, pk=request.POST["delete"])
+        waiting = LeaveApplication.objects.filter(current_step=step, status=LeaveApplication.Status.PENDING).count()
+        if waiting:
+            messages.error(request, f"'{step.name}' par {waiting} darkhwast(ein) approval ka intezar kar rahi hain. "
+                                    "Pehle unka faisla karein, phir level hatayein.")
+        elif ApprovalAction.objects.filter(step=step).exists():
+            step.is_active = False
+            step.save(update_fields=["is_active"])
+            messages.warning(request, deactivated_message(step, ["approval history"]))
+        else:
+            step.delete()
+            messages.success(request, "Level hata diya gaya.")
         return redirect("leave_approval_steps")
     form = ApprovalStepForm(request.POST or None, instance=edit)
     if request.method == "POST" and form.is_valid():

@@ -273,3 +273,28 @@ class MaternityTests(LeaveBase):
         with self.assertRaises(ValidationError):
             app.full_clean()
             services.save_application(app)
+
+
+class ApprovalStepDeleteTests(LeaveBase):
+    def test_delete_rules(self):
+        from .models import ApprovalAction, ApprovalStep
+
+        url = reverse("leave_approval_steps")
+        free = ApprovalStep.objects.create(order=1, name="Unused")
+        self.client.post(url, {"delete": free.pk})
+        self.assertFalse(ApprovalStep.objects.filter(pk=free.pk).exists())
+
+        step = ApprovalStep.objects.create(order=1, name="In-charge")
+        app = self.make(self.CL, date(self.y, 1, 2), date(self.y, 1, 2))
+        app.status, app.current_step = LeaveApplication.Status.PENDING, step
+        app.save()
+        self.client.post(url, {"delete": step.pk})
+        step.refresh_from_db()
+        self.assertTrue(step.is_active)                       # a request is waiting at this level
+
+        app.status, app.current_step = LeaveApplication.Status.APPROVED, None
+        app.save()
+        ApprovalAction.objects.create(application=app, step=step, step_name=step.name, action="approve")
+        self.client.post(url, {"delete": step.pk})
+        step.refresh_from_db()
+        self.assertFalse(step.is_active)                      # history kept, level switched off

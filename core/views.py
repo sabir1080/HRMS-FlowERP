@@ -3,7 +3,6 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -130,12 +129,14 @@ def master_list(request, kind="ranks"):
         edit_obj = get_object_or_404(model, pk=request.GET["edit"])
 
     if request.method == "POST" and request.POST.get("delete"):
+        from .usage import deactivated_message, delete_or_deactivate
+
         obj = get_object_or_404(model, pk=request.POST["delete"])
-        try:
-            obj.delete()
+        result, used = delete_or_deactivate(obj)
+        if result == "deleted":
             messages.success(request, f"'{obj}' delete ho gaya.")
-        except ProtectedError:
-            messages.error(request, f"'{obj}' istemal mein hai, delete nahi ho sakta. Is ko Inactive kar dein.")
+        else:
+            messages.warning(request, deactivated_message(obj, used))
         return redirect("master_list_kind", kind=kind)
 
     form = cfg["form"](request.POST or None, instance=edit_obj)

@@ -250,8 +250,15 @@ class PatternForm(StyledFormMixin, forms.ModelForm):
 def patterns(request):
     edit = get_object_or_404(RotationPattern, pk=request.GET["edit"]) if request.GET.get("edit") else None
     if request.method == "POST" and request.POST.get("delete"):
-        get_object_or_404(RotationPattern, pk=request.POST["delete"]).delete()
-        messages.success(request, "Pattern hata diya gaya.")
+        p = get_object_or_404(RotationPattern, pk=request.POST["delete"])
+        n = p.assignments.count()
+        if n:
+            # Deleting would silently drop these employees' rotation.
+            messages.error(request, f"'{p.name}' {n} employee(s) ko diya hua hai, is liye delete nahi hua. Pehle "
+                                    "Rotation assign se un ka pattern badlein, ya Edit karke Inactive kar dein.")
+        else:
+            p.delete()
+            messages.success(request, "Pattern hata diya gaya.")
         return redirect("roster_patterns")
     form = PatternForm(request.POST or None, instance=edit)
     if request.method == "POST" and form.is_valid():
