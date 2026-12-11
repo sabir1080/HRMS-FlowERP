@@ -7,7 +7,7 @@ from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from . import audit, system
+from . import audit, demo, system
 from .permissions import action_required
 
 BOOT_ID = uuid.uuid4().hex   # changes every time the server starts
@@ -36,6 +36,9 @@ def system_page(request):
         "standalone": settings.STANDALONE,
         "windows": system.is_windows(),
         "autostart": system.autostart_enabled(),
+        "demo_loaded": demo.is_loaded(),
+        "demo_can_load": demo.can_load(),
+        "demo_password": demo.DEMO_PASSWORD,
     })
 
 
@@ -179,4 +182,37 @@ def system_autostart(request):
     else:
         messages.success(request, "Ab HRMS Windows ke saath khud shuru hoga." if on
                          else "Ab HRMS Windows ke saath khud shuru nahi hoga.")
+    return redirect("system")
+
+
+@require_POST
+@action_required("settings")
+def system_demo(request):
+    """Load or remove the test data. A backup is taken first either way."""
+    action = request.POST.get("action")
+    if action not in ("load", "remove"):
+        return redirect("system")
+    if action == "load" and not demo.can_load():
+        messages.error(request, "Test data sirf khali system mein dala ja sakta hai. Abhi employees mojood hain.")
+        return redirect("system")
+    try:
+        system.create_backup()
+    except Exception as exc:
+        messages.error(request, f"Pehle backup nahi ban saka, is liye kuch nahi badla: {exc}")
+        return redirect("system")
+    try:
+        if action == "load":
+            info = demo.load(request.user)
+            audit.log("other", None, description=f"Test data dala gaya ({info['employees']} employees)")
+            names = ", ".join(u for u, _ in info["logins"])
+            messages.success(request, f"Test data dal gaya: {info['employees']} employees, roster, haazri, "
+                                      f"chhuttiyan aur pichle mahine ka payroll. Test logins: {names} "
+                                      f"(password: {info['password']}).")
+        else:
+            n = demo.remove()
+            audit.log("other", None, description=f"Test data hataya gaya ({n} employees)")
+            messages.success(request, f"Test data hata diya gaya ({n} employees aur un ke tamam records). "
+                                      "Ab asli data darj kar sakte hain.")
+    except Exception as exc:
+        messages.error(request, f"Kaam poora nahi hua, kuch nahi badla: {exc or type(exc).__name__}")
     return redirect("system")
