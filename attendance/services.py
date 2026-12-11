@@ -32,7 +32,7 @@ def shift_by_code():
 
 
 def posted_days(emp_ids, start, end):
-    """{emp_id: set(dates)} — the days each employee was posted at Police-15 within the range."""
+    """{emp_id: set(dates)} — the days each employee was posted at Police-15, Calling Center within the range."""
     out = defaultdict(set)
     for s in PostingStint.objects.filter(employee_id__in=emp_ids, posting_date__lte=end).filter(
             Q(transfer_date__isnull=True) | Q(transfer_date__gte=start)):

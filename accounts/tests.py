@@ -46,6 +46,8 @@ class ThemeAndFooterTests(TestCase):
         su = User.objects.create_user("boss", password="x-Strong-pass-1", role="superadmin")
         html = self.client.get(reverse("login")).content.decode()
         self.assertIn("data-theme-toggle", html)
+        self.assertIn("Police-15, Calling Center", html)     # organisation name, not Django's own "site"
+        self.assertIn("Airport, Karachi", html)
         self.client.force_login(su)
         html = self.client.get(reverse("dashboard")).content.decode()
         self.assertIn("data-theme-toggle", html)

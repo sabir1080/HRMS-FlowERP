@@ -11,6 +11,7 @@
 <div class="card payslip">
   <div class="card-head" style="display:block;text-align:center">
     <h2 style="justify-content:center">{{ site.org_name }}</h2>
+    {% if site.district %}<div style="font-weight:600">{{ site.district }}</div>{% endif %}
     <div class="muted">Pay Slip for the month of <strong>{{ slip.run.month|date:"F Y" }}</strong>{% if not slip.run.is_final %} (DRAFT){% endif %}</div>
   </div>
   <div class="card-body">

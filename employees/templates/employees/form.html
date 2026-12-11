@@ -36,12 +36,12 @@
 
   {% if posting_form %}
   <div class="form-section" style="background:linear-gradient(180deg,#f6fef9,#fff)">
-    <div class="form-section-title"><svg class="ic"><use href="#i-arrow-in"/></svg>Police-15 par posting (aamad)</div>
+    <div class="form-section-title"><svg class="ic"><use href="#i-arrow-in"/></svg>Police-15, Calling Center par posting (aamad)</div>
     {% include "partials/non_field_errors.html" with form=posting_form %}
     <div class="form-grid">
       {% for field in posting_form %}{% include "partials/field.html" %}{% endfor %}
     </div>
-    <small class="help">Agar yeh employee pehle bhi Police-15 par reh chuka hai to save karne ke baad profile se purani postings bhi darj kar sakte hain.</small>
+    <small class="help">Agar yeh employee pehle bhi Police-15, Calling Center par reh chuka hai to save karne ke baad profile se purani postings bhi darj kar sakte hain.</small>
   </div>
   {% endif %}
 

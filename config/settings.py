@@ -1,5 +1,5 @@
 """
-Police-15 HRMS settings.
+Police-15, Calling Center HRMS settings.
 
 Values can be overridden from a `.env` file in the project root (see `.env.example`).
 Everything (CSS, JS, icons, fonts) is served locally, so the system runs fully

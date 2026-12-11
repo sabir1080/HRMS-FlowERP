@@ -38,7 +38,7 @@ def employee_dashboard(request):
     kpis = [
         {"label": "Posted strength", "value": posted_count, "icon": "users", "tone": "primary",
          "hint": f"Sanctioned {sanctioned} · Vacant {max(sanctioned - posted_count, 0)}" if sanctioned else
-                 "Police-15 par mojooda nafri",
+                 "Police-15, Calling Center par mojooda nafri",
          "url": reverse("employee_list")},
         {"label": "Arrivals this month", "value": arrivals, "icon": "arrow-in", "tone": "good",
          "hint": f"{month_start:%B %Y}",

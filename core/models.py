@@ -71,12 +71,18 @@ class AuditLog(models.Model):
         return f"{self.timestamp:%d-%m-%Y %H:%M} {self.user} {self.action} {self.object_repr}"
 
 
+DEFAULT_ORG_NAME = "Police-15, Calling Center"
+DEFAULT_DISTRICT = "Airport, Karachi"
+DEFAULT_REPORT_FOOTER = "Computer generated report — HRMS, Police-15, Calling Center, Airport, Karachi"
+
+
 class SiteSetting(models.Model):
     """Single-row organisation settings, editable by the Super Admin."""
 
-    org_name = models.CharField("Organisation name", max_length=120, default="Police-15")
+    org_name = models.CharField("Organisation name", max_length=120, default=DEFAULT_ORG_NAME)
     org_subtitle = models.CharField("Subtitle", max_length=160, default="HR & Leave Management System")
-    district = models.CharField(max_length=80, blank=True, default="")
+    district = models.CharField("Jagah / shehar (lambe naam mein)", max_length=80, blank=True,
+                                default=DEFAULT_DISTRICT)
     logo = models.ImageField(upload_to="branding/", blank=True)
     retirement_age = models.PositiveSmallIntegerField(default=60)
     retirement_alert_months = models.PositiveSmallIntegerField(
@@ -86,7 +92,7 @@ class SiteSetting(models.Model):
         "Long posting limit (years)", default=3,
         help_text="Is se zyada arse se posted log 'Long Posting' report mein aayenge.")
     report_footer = models.CharField(max_length=200, blank=True,
-                                     default="Computer generated report — Police-15 HRMS")
+                                     default=DEFAULT_REPORT_FOOTER)
 
     CACHE_KEY = "site_setting"
 
@@ -95,6 +101,11 @@ class SiteSetting(models.Model):
 
     def __str__(self):
         return self.org_name
+
+    @property
+    def full_name(self):
+        """Long form for headings: "Police-15, Calling Center, Airport, Karachi"."""
+        return ", ".join(p for p in (self.org_name, self.district) if p)
 
     def save(self, *args, **kwargs):
         self.pk = 1
@@ -116,7 +127,7 @@ class Rank(models.Model):
     short_name = models.CharField(max_length=15, blank=True)
     bps = models.PositiveSmallIntegerField("BPS", null=True, blank=True)
     sanctioned_strength = models.PositiveIntegerField(
-        default=0, help_text="Police-15 par is rank ki manzoor shuda asamiyan (sanctioned posts).")
+        default=0, help_text="Police-15, Calling Center par is rank ki manzoor shuda asamiyan (sanctioned posts).")
     order = models.PositiveSmallIntegerField(default=10, help_text="Chhota number pehle (seniority order).")
     is_active = models.BooleanField(default=True)
 

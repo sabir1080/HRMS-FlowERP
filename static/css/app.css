@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Police-15 HRMS — design system (fully offline, no external fonts/CDN)
+   Police-15, Calling Center HRMS — design system (fully offline, no external fonts/CDN)
    ========================================================================== */
 :root {
   --navy-950: #071530;
@@ -577,6 +577,8 @@ input.input.file { padding: 7px; }
   .pstat { border-color: #cbd5e1; }
   a { color: inherit; }
 }
+
+.print-place { font-size: 13px; font-weight: 600; margin-top: 2px; }
 
 /* ------------------------------------------------------------------ powered-by footer (prints) */
 .powered-by { margin-top: 18px; padding-top: 10px; border-top: 1px dashed var(--border-strong);

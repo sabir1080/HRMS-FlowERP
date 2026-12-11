@@ -9,5 +9,5 @@ class UserAdmin(BaseUserAdmin):
     list_display = ("username", "full_name", "role", "is_active", "last_login")
     list_filter = ("role", "is_active")
     fieldsets = BaseUserAdmin.fieldsets + (
-        ("Police-15 HRMS", {"fields": ("role", "full_name", "designation", "mobile")}),
+        ("Police-15, Calling Center HRMS", {"fields": ("role", "full_name", "designation", "mobile")}),
     )

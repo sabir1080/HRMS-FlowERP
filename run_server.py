@@ -25,7 +25,7 @@ def lan_ips():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Police-15 HRMS server")
+    parser = argparse.ArgumentParser(description="Police-15, Calling Center HRMS server")
     parser.add_argument("--host", default=os.environ.get("HOST", "0.0.0.0"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     parser.add_argument("--threads", type=int, default=8)
@@ -43,7 +43,7 @@ def main():
     from config.wsgi import application
 
     print("=" * 60)
-    print(" Police-15 HRMS is running")
+    print(" Police-15, Calling Center, Airport, Karachi - HRMS is running")
     print(f"   This computer : http://127.0.0.1:{args.port}")
     for ip in lan_ips():
         print(f"   Office network: http://{ip}:{args.port}")

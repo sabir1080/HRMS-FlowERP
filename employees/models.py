@@ -51,7 +51,7 @@ class EmployeeQuerySet(models.QuerySet):
         return self.filter(Exists(open_stint))
 
     def posted_between(self, start, end):
-        """Posted at Police-15 on at least one day between start and end."""
+        """Posted at Police-15, Calling Center on at least one day between start and end."""
         stint = PostingStint.objects.filter(employee=OuterRef("pk"), posting_date__lte=end).filter(
             Q(transfer_date__isnull=True) | Q(transfer_date__gte=start))
         return self.filter(Exists(stint))
@@ -115,7 +115,7 @@ class Employee(TimeStampedModel):
                                            help_text="Khali chhor dein to rank ka BPS istemal hoga.")
     date_of_joining = models.DateField("Date of joining (service)", null=True, blank=True)
     shift = models.ForeignKey(Shift, on_delete=models.SET_NULL, null=True, blank=True, related_name="employees",
-                              help_text="Mojooda shift (Police-15 par).")
+                              help_text="Mojooda shift (Police-15, Calling Center par).")
     service_status = models.CharField(max_length=20, choices=ServiceStatus.choices, default=ServiceStatus.ACTIVE)
     remarks = models.TextField(blank=True)
 
@@ -221,7 +221,7 @@ class ContactHistory(models.Model):
 
 
 class PostingStint(TimeStampedModel):
-    """One continuous period of posting at Police-15 (arrival -> departure)."""
+    """One continuous period of posting at Police-15, Calling Center (arrival -> departure)."""
 
     class Reason(models.TextChoices):
         TRANSFER = "transfer", "Transfer"
@@ -245,15 +245,15 @@ class PostingStint(TimeStampedModel):
 
     employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="stints")
 
-    # Arrival at Police-15
-    posting_date = models.DateField("Posting date (Police-15 par aamad)")
+    # Arrival at Police-15, Calling Center
+    posting_date = models.DateField("Posting date (Police-15, Calling Center par aamad)")
     from_unit = models.ForeignKey(Unit, on_delete=models.PROTECT, null=True, blank=True,
                                   related_name="sent_stints", verbose_name="Came from")
     posting_order_no = models.CharField("Posting order no.", max_length=60, blank=True)
     posting_order_date = models.DateField("Posting order date", null=True, blank=True)
 
-    # Departure from Police-15
-    transfer_date = models.DateField("Transfer date (Police-15 se rawangi)", null=True, blank=True)
+    # Departure from Police-15, Calling Center
+    transfer_date = models.DateField("Transfer date (Police-15, Calling Center se rawangi)", null=True, blank=True)
     to_unit = models.ForeignKey(Unit, on_delete=models.PROTECT, null=True, blank=True,
                                 related_name="received_stints", verbose_name="Went to")
     transfer_order_no = models.CharField("Transfer order no.", max_length=60, blank=True)
@@ -298,7 +298,7 @@ class PostingStint(TimeStampedModel):
                 o_end = o.transfer_date or date.max
                 if self.posting_date <= o_end and o.posting_date <= this_end:
                     if o.transfer_date is None and self.transfer_date is None:
-                        msg = ("Yeh employee pehle se Police-15 par posted hai "
+                        msg = ("Yeh employee pehle se Police-15, Calling Center par posted hai "
                                f"({o.posting_date:%d-%m-%Y} se). Pehle us ka transfer darj karein.")
                     else:
                         o_end_txt = f"{o.transfer_date:%d-%m-%Y}" if o.transfer_date else "ab tak"

@@ -88,7 +88,7 @@ def employee_create(request):
             stint.employee = emp
             stint.full_clean()
             stint.save()
-        messages.success(request, f"'{emp.name}' ka record ban gaya aur Police-15 par posting darj ho gayi.")
+        messages.success(request, f"'{emp.name}' ka record ban gaya aur Police-15, Calling Center par posting darj ho gayi.")
         if "save_add" in request.POST:
             return redirect("employee_create")
         return redirect("employee_detail", pk=emp.pk)
@@ -138,7 +138,7 @@ def stint_create(request, pk):
         if emp.service_status == Employee.ServiceStatus.SUSPENDED:
             emp.service_status = Employee.ServiceStatus.ACTIVE
             emp.save()
-        messages.success(request, f"'{emp.name}' ki Police-15 par nayi posting darj ho gayi.")
+        messages.success(request, f"'{emp.name}' ki Police-15, Calling Center par nayi posting darj ho gayi.")
         return redirect("employee_detail", pk=emp.pk)
     return render(request, "employees/stint_form.html", {
         "form": form, "emp": emp, "mode": "posting", "page_title": "New Posting (Aamad)"})

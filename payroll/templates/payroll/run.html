@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load humanize %}
 {% block breadcrumbs %}<div class="crumbs"><a href="{% url 'payroll_home' %}">Payroll</a> /</div>{% endblock %}
 {% block content %}
-<div class="print-header"><div><h1>{{ site.org_name }}: Salary Sheet {{ run.month|date:"F Y" }}</h1><small>{% if run.is_final %}Finalized {{ run.finalized_at|date:"d-m-Y" }}{% else %}DRAFT{% endif %}</small></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
+<div class="print-header"><div><h1>{{ site.org_name }}: Salary Sheet {{ run.month|date:"F Y" }}</h1>{% if site.district %}<div class="print-place">{{ site.district }}</div>{% endif %}<small>{% if run.is_final %}Finalized {{ run.finalized_at|date:"d-m-Y" }}{% else %}DRAFT{% endif %}</small></div><small>Printed {% now "d-m-Y H:i" %}</small></div>
 
 <div class="page-head">
   <div>

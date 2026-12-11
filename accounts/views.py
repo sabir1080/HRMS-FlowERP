@@ -16,6 +16,14 @@ class LoginView(auth_views.LoginView):
     authentication_form = LoginForm
     redirect_authenticated_user = True
 
+    def get_context_data(self, **kwargs):
+        # Django's LoginView puts its own "site" in the context; keep ours (organisation name etc.).
+        from core.models import SiteSetting
+
+        ctx = super().get_context_data(**kwargs)
+        ctx["site"] = SiteSetting.get()
+        return ctx
+
 
 @action_required("settings")
 def user_list(request):

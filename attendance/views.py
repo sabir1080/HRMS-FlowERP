@@ -170,7 +170,7 @@ def roster_cell(request):
     except (ValueError, KeyError, Employee.DoesNotExist):
         return JsonResponse({"ok": False, "error": "Ghalat request"}, status=400)
     if not Employee.objects.filter(pk=emp.pk).posted_on(d).exists():
-        return JsonResponse({"ok": False, "error": "Is din employee Police-15 par posted nahi tha."}, status=400)
+        return JsonResponse({"ok": False, "error": "Is din employee Police-15, Calling Center par posted nahi tha."}, status=400)
     if code == "":
         RosterEntry.objects.filter(employee=emp, date=d).delete()
         return JsonResponse({"ok": True, "code": "", "color": ""})

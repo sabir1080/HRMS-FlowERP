@@ -1,10 +1,12 @@
-# Police-15 HRMS (HR, Leave, Attendance aur Payroll)
+# Police-15, Calling Center, Airport, Karachi
+
+**HRMS** (HR, Leave, Attendance aur Payroll)
 
 Django par bana hua system. Office ke server par chalta hai, **internet ke baghair** bhi poori tarah kaam karta hai (koi CDN ya online font nahi), aur zarurat ho to internet par bhi khola ja sakta hai.
 
 ## Abhi kya mojood hai (Phase 1)
 - **Employee Record:** personal, service, contact (mobile, alternate, WhatsApp, emergency), photo, mobile number ki history
-- **Posting / Transfer:** Police-15 par har aamad aur rawangi alag record. Ek employee kai dafa aa aur ja sakta hai; dates overlap nahi ho saktin
+- **Posting / Transfer:** Police-15, Calling Center par har aamad aur rawangi alag record. Ek employee kai dafa aa aur ja sakta hai; dates overlap nahi ho saktin
 - **Dashboard:** nafri, aamad/rawangi, retirement alerts, adhoore records, rank-wise aur shift-wise strength
 - **18 Reports:** Excel export aur Print/PDF ke saath
 - **Feature Control:** Super Admin har module, feature aur report on/off kar sakta hai
