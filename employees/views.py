@@ -34,6 +34,8 @@ def _filtered_employees(request):
     for field in ("rank", "branch", "work_nature", "shift", "service_status"):
         if data.get(field):
             qs = qs.filter(**{field: data[field]})
+    if data.get("deputed_from"):
+        qs = qs.filter(stints__transfer_date__isnull=True, stints__from_unit=data["deputed_from"])
     return form, qs.order_by("rank__order", "name")
 
 
@@ -42,12 +44,13 @@ def _filtered_employees(request):
 def employee_list(request):
     form, qs = _filtered_employees(request)
     if request.GET.get("export") == "xlsx" and is_enabled("excel_export", request):
-        rows = [[i, e.belt_no, e.rank.name, e.name, e.father_name, e.cnic, e.mobile, e.branch or "",
-                 e.work_nature or "", e.shift or "", e.current_posting_date, e.get_service_status_display()]
+        rows = [[i, e.belt_no, e.rank.name, e.name, e.father_name, e.cnic, e.mobile, e.alternate_mobile,
+                 e.branch or "", e.work_nature or "", e.shift or "", e.deputed_from, e.current_posting_date, e.get_service_status_display()]
                 for i, e in enumerate(qs, 1)]
         audit.log("export", None, description=f"Employee list exported ({len(rows)} rows)")
-        return xlsx_response("Employee List", ["#", "Belt No", "Rank", "Name", "Father Name", "CNIC", "Mobile",
-                                               "Branch", "Nature of Work", "Shift", "Posted Since", "Status"], rows)
+        return xlsx_response("Employee List", ["#", "Belt No", "Rank", "Name", "Father Name", "CNIC", "Contact 1",
+                                               "Contact 2", "Branch", "Nature of Work", "Shift", "Deputed From",
+                                               "Posted Since", "Status"], rows)
     page = Paginator(qs, 25).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page", None)

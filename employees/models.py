@@ -10,6 +10,8 @@ from core.models import Branch, Rank, Shift, SiteSetting, TimeStampedModel, Unit
 
 cnic_validator = RegexValidator(r"^\d{5}-\d{7}-\d$", "CNIC ka format: 12345-1234567-1")
 mobile_validator = RegexValidator(r"^03\d{2}-\d{7}$", "Mobile ka format: 03XX-XXXXXXX")
+phone_validator = RegexValidator(r"^0\d{2,4}-?\d{6,8}$",
+                                 "Mobile (03XX-XXXXXXX) ya landline (021-XXXXXXXX) likhein")
 
 
 def add_years(d: date, years: int) -> date:
@@ -43,6 +45,7 @@ class EmployeeQuerySet(models.QuerySet):
         return self.annotate(
             is_posted=Exists(open_stint),
             current_posting_date=Subquery(open_stint.values("posting_date")[:1]),
+            deputed_from_name=Subquery(open_stint.values("from_unit__name")[:1]),
             stint_count=Count("stints", distinct=True),
         )
 
@@ -97,8 +100,9 @@ class Employee(TimeStampedModel):
     qualification = models.CharField(max_length=80, blank=True)
 
     # --- Contact
-    mobile = models.CharField("Mobile number", max_length=12, blank=True, validators=[mobile_validator])
-    alternate_mobile = models.CharField("Alternate mobile", max_length=12, blank=True, validators=[mobile_validator])
+    mobile = models.CharField("Contact 1", max_length=12, blank=True, validators=[mobile_validator])
+    alternate_mobile = models.CharField("Contact 2", max_length=13, blank=True, validators=[phone_validator],
+                                        help_text="Mobile ya ghar / office ka landline.")
     whatsapp = models.CharField("WhatsApp number", max_length=12, blank=True, validators=[mobile_validator])
     email = models.EmailField(blank=True)
     emergency_name = models.CharField("Emergency contact name", max_length=120, blank=True)
@@ -196,8 +200,17 @@ class Employee(TimeStampedModel):
         return duration_text(self.total_p15_days)
 
     @property
+    def deputed_from(self):
+        """Unit this employee came / is deputed from for the current (or latest) posting."""
+        if hasattr(self, "deputed_from_name"):
+            return self.deputed_from_name or ""
+        stints = self.stints.select_related("from_unit").order_by("-posting_date")
+        stint = stints.filter(transfer_date__isnull=True).first() or stints.first()
+        return stint.from_unit.name if stint and stint.from_unit else ""
+
+    @property
     def missing_fields(self):
-        checks = [("photo", "Photo"), ("mobile", "Mobile"), ("date_of_birth", "Date of birth"),
+        checks = [("photo", "Photo"), ("mobile", "Contact 1"), ("date_of_birth", "Date of birth"),
                   ("blood_group", "Blood group"), ("belt_no", "Belt no."), ("father_name", "Father name"),
                   ("emergency_mobile", "Emergency contact"), ("date_of_joining", "Joining date"),
                   ("shift_id", "Shift")]
@@ -205,7 +218,7 @@ class Employee(TimeStampedModel):
 
 
 class ContactHistory(models.Model):
-    FIELD_LABELS = {"mobile": "Mobile", "alternate_mobile": "Alternate mobile", "whatsapp": "WhatsApp"}
+    FIELD_LABELS = {"mobile": "Contact 1", "alternate_mobile": "Contact 2", "whatsapp": "WhatsApp"}
 
     employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="contact_history")
     field = models.CharField(max_length=30)
@@ -251,7 +264,8 @@ class PostingStint(TimeStampedModel):
     # Arrival at Police-15, Calling Center
     posting_date = models.DateField("Posting date (Police-15, Calling Center par aamad)")
     from_unit = models.ForeignKey(Unit, on_delete=models.PROTECT, null=True, blank=True,
-                                  related_name="sent_stints", verbose_name="Came from")
+                                  related_name="sent_stints", verbose_name="Deputed from (came from)",
+                                  help_text="Woh unit / district jahan se deputation par aaya.")
     posting_order_no = models.CharField("Posting order no.", max_length=60, blank=True)
     posting_order_date = models.DateField("Posting order date", null=True, blank=True)
 

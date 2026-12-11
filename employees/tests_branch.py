@@ -71,3 +71,39 @@ class BranchWorkNatureTests(BaseCase):
         self.assertContains(r, "Office / Admin")
         r = self.client.get(reverse("employee_create"))
         self.assertNotContains(r, "Office / Admin")
+
+
+class ContactAndDeputedFromTests(BaseCase):
+    def _post(self, **extra):
+        data = {"name": "Contact Test", "cnic": "42101-7777777-1", "rank": self.rank.pk, "gender": "M",
+                "service_status": "active", "mobile": "03001234567", "post-posting_date": "2025-02-01",
+                "post-new_from_unit": "East Zone"}
+        data.update(extra)
+        return self.client.post(reverse("employee_create"), data)
+
+    def test_contact_2_accepts_landline_and_mobile(self):
+        r = self._post(alternate_mobile="021 34567890")
+        self.assertEqual(r.status_code, 302, r.content[:2000])
+        e = Employee.objects.get(cnic="42101-7777777-1")
+        self.assertEqual(e.alternate_mobile, "021-34567890")
+        r = self.client.get(reverse("employee_detail", args=[e.pk]))
+        self.assertContains(r, "Contact 2")
+        self.assertContains(r, "021-34567890")
+
+    def test_contact_2_rejects_rubbish(self):
+        r = self._post(alternate_mobile="12ab")
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Employee.objects.filter(cnic="42101-7777777-1").exists())
+
+    def test_deputed_from_shown_and_filtered(self):
+        self.assertEqual(self._post().status_code, 302)
+        e = Employee.objects.get(cnic="42101-7777777-1")
+        self.assertEqual(e.deputed_from, "East Zone")
+        self.assertContains(self.client.get(reverse("employee_detail", args=[e.pk])), "East Zone")
+        unit = e.stints.get().from_unit
+        r = self.client.get(reverse("employee_list"), {"deputed_from": unit.pk})
+        self.assertContains(r, "Contact Test")
+        self.assertNotContains(r, "Ali Raza")
+        self.assertContains(r, "From East Zone")
+        r = self.client.get(reverse("employee_list"), {"export": "xlsx"})
+        self.assertEqual(r.status_code, 200)

@@ -81,12 +81,12 @@ def strength_on_date(request, f):
 
 
 @report("directory", "Employee Directory (Phone List)", STRENGTH, filters=["rank", "branch", "shift"], icon="phone",
-        order=30, description="Posted employees ke mobile, alternate aur WhatsApp numbers.")
+        order=30, description="Posted employees ke Contact 1, Contact 2 aur WhatsApp numbers.")
 def directory(request, f):
     qs = _base(f).posted().order_by("rank__order", "name")
     rows = [[i, e.belt_no, e.rank.name, emp_link(e), e.branch or "", e.shift or "", e.mobile, e.alternate_mobile,
              e.whatsapp] for i, e in enumerate(qs, 1)]
-    return Result(["#", "Belt No", "Rank", "Name", "Branch", "Shift", "Mobile", "Alternate", "WhatsApp"], rows,
+    return Result(["#", "Belt No", "Rank", "Name", "Branch", "Shift", "Contact 1", "Contact 2", "WhatsApp"], rows,
                   summary=[("Total", len(rows))])
 
 
@@ -97,7 +97,7 @@ def shift_list(request, f):
     rows = [[i, e.shift.name if e.shift else "Unassigned", e.belt_no, e.rank.name, emp_link(e), e.branch or "",
              e.work_nature or "", e.mobile] for i, e in enumerate(qs, 1)]
     by_shift = Counter(r[1] for r in rows)
-    return Result(["#", "Shift", "Belt No", "Rank", "Name", "Branch", "Nature of Work", "Mobile"], rows,
+    return Result(["#", "Shift", "Belt No", "Rank", "Name", "Branch", "Nature of Work", "Contact 1"], rows,
                   summary=[(k, v) for k, v in by_shift.items()] + [("Total", len(rows))])
 
 
@@ -108,7 +108,7 @@ def branch_list(request, f):
     rows = [[i, e.branch.name if e.branch else "Unassigned", e.belt_no, e.rank.name, emp_link(e),
              e.work_nature or "", e.shift or "", e.mobile] for i, e in enumerate(qs, 1)]
     by_branch = Counter(r[1] for r in rows)
-    return Result(["#", "Branch", "Belt No", "Rank", "Name", "Nature of Work", "Shift", "Mobile"], rows,
+    return Result(["#", "Branch", "Belt No", "Rank", "Name", "Nature of Work", "Shift", "Contact 1"], rows,
                   summary=[(k, v) for k, v in by_branch.items()] + [("Total", len(rows))])
 
 
@@ -128,7 +128,7 @@ def retirement_due(request, f):
         left = (rd - today).days
         status = badge("Overdue", "critical") if left < 0 else badge(f"{left} din", "warning" if left < 90 else "neutral")
         rows.append([i, e.belt_no, e.rank.name, emp_link(e), fmt(e.date_of_birth), fmt(rd), status, e.mobile])
-    return Result(["#", "Belt No", "Rank", "Name", "Date of Birth", "Retirement Date", "Days Left", "Mobile"],
+    return Result(["#", "Belt No", "Rank", "Name", "Date of Birth", "Retirement Date", "Days Left", "Contact 1"],
                   rows, subtitle=f"Agle {months} maheene (retirement age {site.retirement_age})",
                   summary=[("Total", len(rows))])
 
@@ -143,7 +143,7 @@ def blood_group(request, f):
     rows = [[i, e.blood_group or "—", e.belt_no, e.rank.name, emp_link(e), e.shift or "", e.mobile]
             for i, e in enumerate(qs, 1)]
     counts = Counter(r[1] for r in rows)
-    return Result(["#", "Blood Group", "Belt No", "Rank", "Name", "Shift", "Mobile"], rows,
+    return Result(["#", "Blood Group", "Belt No", "Rank", "Name", "Shift", "Contact 1"], rows,
                   summary=sorted(counts.items()))
 
 
@@ -173,7 +173,7 @@ def status_list(request, f):
     rows = [[i, e.belt_no, e.rank.name, emp_link(e), _status_badge(e),
              badge("Posted", "good") if e.is_posted else badge("Not posted"), e.mobile]
             for i, e in enumerate(qs.order_by("service_status", "rank__order", "name"), 1)]
-    return Result(["#", "Belt No", "Rank", "Name", "Status", "Police-15, Calling Center", "Mobile"], rows,
+    return Result(["#", "Belt No", "Rank", "Name", "Status", "Police-15, Calling Center", "Contact 1"], rows,
                   summary=[("Total", len(rows))])
 
 

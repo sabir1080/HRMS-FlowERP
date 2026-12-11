@@ -65,7 +65,7 @@ def on_leave(request, f):
              a.leave_type.code, fmt(a.start_date), fmt(a.end_date), n(a.days), a.employee.mobile]
             for i, a in enumerate(qs.select_related("employee__shift").order_by("end_date"), 1)]
     posted = Employee.objects.posted_on(d).count()
-    return Result(["#", "Belt No", "Rank", "Name", "Shift", "Type", "From", "Wapsi (To)", "Days", "Mobile"], rows,
+    return Result(["#", "Belt No", "Rank", "Name", "Shift", "Type", "From", "Wapsi (To)", "Days", "Contact 1"], rows,
                   subtitle=f"{fmt(d)}", numeric_cols=(8,),
                   summary=[("Chhutti par", len(rows)), ("Posted", posted), ("Duty par", posted - len(rows))])
 

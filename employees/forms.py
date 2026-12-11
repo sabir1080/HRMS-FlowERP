@@ -55,6 +55,7 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
             self.fields[name].queryset = model.objects.filter(Q(is_active=True) | Q(pk=current))
         for f in ("mobile", "alternate_mobile", "whatsapp", "emergency_mobile"):
             self.fields[f].widget.attrs.update({"placeholder": "03XX-XXXXXXX", "inputmode": "tel"})
+        self.fields["alternate_mobile"].widget.attrs["placeholder"] = "03XX-XXXXXXX ya 021-XXXXXXXX"
         self.fields["cnic"].widget.attrs.update({"placeholder": "12345-1234567-1", "inputmode": "numeric"})
 
     def sections(self):
@@ -84,7 +85,11 @@ class EmployeeForm(StyledFormMixin, forms.ModelForm):
         return self._clean_mobile("mobile")
 
     def clean_alternate_mobile(self):
-        return self._clean_mobile("alternate_mobile")
+        value = self._clean_mobile("alternate_mobile")
+        digits = re.sub(r"\D", "", value)
+        if digits.startswith("021") and len(digits) == 11:   # Karachi landline
+            return f"{digits[:3]}-{digits[3:]}"
+        return value
 
     def clean_whatsapp(self):
         return self._clean_mobile("whatsapp")
@@ -160,7 +165,7 @@ class TransferForm(UnitChoiceMixin, StyledFormMixin, forms.ModelForm):
 class StintEditForm(UnitChoiceMixin, StyledFormMixin, forms.ModelForm):
     """Full correction of a posting record."""
 
-    new_from_unit = forms.CharField(label="Ya naya 'came from' unit", required=False)
+    new_from_unit = forms.CharField(label="Ya naya 'deputed from' unit", required=False)
     new_to_unit = forms.CharField(label="Ya naya 'went to' unit", required=False)
     unit_pairs = (("from_unit", "new_from_unit"), ("to_unit", "new_to_unit"))
 
@@ -186,5 +191,7 @@ class EmployeeFilterForm(StyledFormMixin, forms.Form):
     work_nature = forms.ModelChoiceField(queryset=WorkNature.objects.all(), required=False,
                                          empty_label="Har kaam", label="Nature of work")
     shift = forms.ModelChoiceField(queryset=Shift.objects.all(), required=False, empty_label="Tamam shifts")
+    deputed_from = forms.ModelChoiceField(queryset=Unit.objects.filter(sent_stints__isnull=False).distinct(),
+                                          required=False, empty_label="Har unit", label="Deputed from")
     service_status = forms.ChoiceField(choices=[("", "Har status")] + list(Employee.ServiceStatus.choices),
                                        required=False)
