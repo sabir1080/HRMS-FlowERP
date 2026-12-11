@@ -72,7 +72,7 @@
       <div><dt>BPS</dt><dd>{{ emp.effective_bps|default:"—" }}</dd></div>
       <div><dt>Belt / Badge no.</dt><dd class="mono">{{ emp.belt_no|default:"—" }}</dd></div>
       <div><dt>Personnel no.</dt><dd class="mono">{{ emp.personnel_no|default:"—" }}</dd></div>
-      <div><dt>Date of joining</dt><dd>{% if emp.date_of_joining %}{{ emp.date_of_joining|date:"d-m-Y" }} <span class="muted">({{ emp.service_length }})</span>{% else %}—{% endif %}</dd></div>
+      <div><dt>Date of appointment in service</dt><dd>{% if emp.date_of_joining %}{{ emp.date_of_joining|date:"d-m-Y" }} <span class="muted">({{ emp.service_length }})</span>{% else %}—{% endif %}</dd></div>
       <div><dt>Retirement date</dt><dd>{{ emp.retirement_date|date:"d-m-Y"|default:"—" }}</dd></div>
       <div><dt>Unit</dt><dd>{{ emp.deputed_from|default:"—" }}</dd></div>
       <div><dt>Branch</dt><dd>{{ emp.branch.name|default:"—" }}</dd></div>

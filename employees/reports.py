@@ -158,7 +158,7 @@ def age_service(request, f):
     summary = [("Total", len(rows))]
     if ages:
         summary += [("Average age", round(sum(ages) / len(ages), 1)), ("Youngest", min(ages)), ("Oldest", max(ages))]
-    return Result(["#", "Belt No", "Rank", "Name", "DOB", "Age", "Joining", "Service", "Police-15, Calling Center Total"],
+    return Result(["#", "Belt No", "Rank", "Name", "DOB", "Age", "Appointment", "Service", "Police-15, Calling Center Total"],
                   rows, summary=summary, numeric_cols=(5,))
 
 

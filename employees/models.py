@@ -117,7 +117,7 @@ class Employee(TimeStampedModel):
     rank = models.ForeignKey(Rank, on_delete=models.PROTECT, related_name="employees")
     bps = models.PositiveSmallIntegerField("BPS", null=True, blank=True,
                                            help_text="Khali chhor dein to rank ka BPS istemal hoga.")
-    date_of_joining = models.DateField("Date of joining (service)", null=True, blank=True)
+    date_of_joining = models.DateField("Date of appointment in service", null=True, blank=True)
     shift = models.ForeignKey(Shift, on_delete=models.SET_NULL, null=True, blank=True, related_name="employees",
                               help_text="Mojooda shift (Police-15, Calling Center par).")
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT, null=True, blank=True, related_name="employees")
@@ -212,7 +212,7 @@ class Employee(TimeStampedModel):
     def missing_fields(self):
         checks = [("photo", "Photo"), ("mobile", "Contact 1"), ("date_of_birth", "Date of birth"),
                   ("blood_group", "Blood group"), ("belt_no", "Belt no."), ("father_name", "Father name"),
-                  ("emergency_mobile", "Emergency contact"), ("date_of_joining", "Joining date"),
+                  ("emergency_mobile", "Emergency contact"), ("date_of_joining", "Appointment date"),
                   ("shift_id", "Shift")]
         return [label for f, label in checks if not getattr(self, f)]
 
