@@ -18,7 +18,7 @@
             {% for c in r.cells %}<td>{% if kind == 'shifts' and forloop.first %}<span class="chip"><span class="swatch" style="background:{{ r.obj.color }}"></span>{{ c }}</span>{% else %}{{ c|cell }}{% endif %}</td>{% endfor %}
             <td class="right nowrap">
               <a class="btn btn-ghost btn-sm" href="?edit={{ r.obj.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a>
-              <form method="post" style="display:inline" data-confirm="'{{ r.obj }}' delete karein?">{% csrf_token %}
+              <form method="post" style="display:inline" data-confirm="'{{ r.obj }}' delete karein? Agar kahin istemal mein hai to delete ki jagah Inactive ho jayega.">{% csrf_token %}
                 <input type="hidden" name="delete" value="{{ r.obj.pk }}">
                 <button class="btn btn-ghost btn-sm" type="submit" title="Delete"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button>
               </form>
@@ -33,7 +33,7 @@
   </div>
 
   <form method="post" class="card" style="position:sticky;top:90px">{% csrf_token %}
-    <div class="card-head"><h2>{% if edit_obj %}Edit: {{ edit_obj }}{% else %}Naya {{ cfg.title|lower }}{% endif %}</h2></div>
+    <div class="card-head"><h2>{% if edit_obj %}Edit: {{ edit_obj }}{% else %}{{ cfg.add_title }}{% endif %}</h2></div>
     <div class="card-body" style="display:grid;gap:14px">
       {% include "partials/non_field_errors.html" %}
       {% for field in form %}{% include "partials/field.html" %}{% endfor %}

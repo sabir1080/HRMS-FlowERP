@@ -60,7 +60,15 @@ def absent_days(emp, ranges) -> int:
         q |= Q(date__range=(a, b))
     if not ranges:
         return 0
-    return AttendanceRecord.objects.filter(q, employee=emp, status="A").count()
+    days = set(AttendanceRecord.objects.filter(q, employee=emp, status="A").values_list("date", flat=True))
+    if days and apps.is_installed("leaves"):
+        # A day under approved leave is not also cut as absent (it is paid or cut once, by the leave rules).
+        from leaves.models import LeaveApplication
+
+        for lv in LeaveApplication.objects.filter(employee=emp, status="approved", start_date__lte=max(days),
+                                                  end_date__gte=min(days)):
+            days = {d for d in days if not lv.start_date <= d <= lv.end_date}
+    return len(days)
 
 
 def eligible_employees(start, end):

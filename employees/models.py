@@ -6,10 +6,12 @@ from django.db import models
 from django.db.models import Count, Exists, OuterRef, Q, Subquery
 from django.utils import timezone
 
-from core.models import Rank, Shift, SiteSetting, TimeStampedModel, Unit
+from core.models import Branch, Rank, Shift, SiteSetting, TimeStampedModel, Unit, WorkNature
 
 cnic_validator = RegexValidator(r"^\d{5}-\d{7}-\d$", "CNIC ka format: 12345-1234567-1")
 mobile_validator = RegexValidator(r"^03\d{2}-\d{7}$", "Mobile ka format: 03XX-XXXXXXX")
+phone_validator = RegexValidator(r"^0\d{2,4}-?\d{6,8}$",
+                                 "Mobile (03XX-XXXXXXX) ya landline (021-XXXXXXXX) likhein")
 
 
 def add_years(d: date, years: int) -> date:
@@ -43,6 +45,7 @@ class EmployeeQuerySet(models.QuerySet):
         return self.annotate(
             is_posted=Exists(open_stint),
             current_posting_date=Subquery(open_stint.values("posting_date")[:1]),
+            deputed_from_name=Subquery(open_stint.values("from_unit__name")[:1]),
             stint_count=Count("stints", distinct=True),
         )
 
@@ -97,8 +100,9 @@ class Employee(TimeStampedModel):
     qualification = models.CharField(max_length=80, blank=True)
 
     # --- Contact
-    mobile = models.CharField("Mobile number", max_length=12, blank=True, validators=[mobile_validator])
-    alternate_mobile = models.CharField("Alternate mobile", max_length=12, blank=True, validators=[mobile_validator])
+    mobile = models.CharField("Contact 1", max_length=12, blank=True, validators=[mobile_validator])
+    alternate_mobile = models.CharField("Contact 2", max_length=13, blank=True, validators=[phone_validator],
+                                        help_text="Mobile ya ghar / office ka landline.")
     whatsapp = models.CharField("WhatsApp number", max_length=12, blank=True, validators=[mobile_validator])
     email = models.EmailField(blank=True)
     emergency_name = models.CharField("Emergency contact name", max_length=120, blank=True)
@@ -113,9 +117,12 @@ class Employee(TimeStampedModel):
     rank = models.ForeignKey(Rank, on_delete=models.PROTECT, related_name="employees")
     bps = models.PositiveSmallIntegerField("BPS", null=True, blank=True,
                                            help_text="Khali chhor dein to rank ka BPS istemal hoga.")
-    date_of_joining = models.DateField("Date of joining (service)", null=True, blank=True)
+    date_of_joining = models.DateField("Date of appointment in service", null=True, blank=True)
     shift = models.ForeignKey(Shift, on_delete=models.SET_NULL, null=True, blank=True, related_name="employees",
                               help_text="Mojooda shift (Police-15, Calling Center par).")
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, null=True, blank=True, related_name="employees")
+    work_nature = models.ForeignKey(WorkNature, on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name="employees", verbose_name="Nature of work")
     service_status = models.CharField(max_length=20, choices=ServiceStatus.choices, default=ServiceStatus.ACTIVE)
     remarks = models.TextField(blank=True)
 
@@ -193,16 +200,25 @@ class Employee(TimeStampedModel):
         return duration_text(self.total_p15_days)
 
     @property
+    def deputed_from(self):
+        """Unit this employee came from (is deputed from) for the current (or latest) posting."""
+        if hasattr(self, "deputed_from_name"):
+            return self.deputed_from_name or ""
+        stints = self.stints.select_related("from_unit").order_by("-posting_date")
+        stint = stints.filter(transfer_date__isnull=True).first() or stints.first()
+        return stint.from_unit.name if stint and stint.from_unit else ""
+
+    @property
     def missing_fields(self):
-        checks = [("photo", "Photo"), ("mobile", "Mobile"), ("date_of_birth", "Date of birth"),
+        checks = [("photo", "Photo"), ("mobile", "Contact 1"), ("date_of_birth", "Date of birth"),
                   ("blood_group", "Blood group"), ("belt_no", "Belt no."), ("father_name", "Father name"),
-                  ("emergency_mobile", "Emergency contact"), ("date_of_joining", "Joining date"),
+                  ("emergency_mobile", "Emergency contact"), ("date_of_joining", "Appointment date"),
                   ("shift_id", "Shift")]
         return [label for f, label in checks if not getattr(self, f)]
 
 
 class ContactHistory(models.Model):
-    FIELD_LABELS = {"mobile": "Mobile", "alternate_mobile": "Alternate mobile", "whatsapp": "WhatsApp"}
+    FIELD_LABELS = {"mobile": "Contact 1", "alternate_mobile": "Contact 2", "whatsapp": "WhatsApp"}
 
     employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="contact_history")
     field = models.CharField(max_length=30)
@@ -246,9 +262,11 @@ class PostingStint(TimeStampedModel):
     employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="stints")
 
     # Arrival at Police-15, Calling Center
-    posting_date = models.DateField("Posting date (Police-15, Calling Center par aamad)")
+    posting_date = models.DateField("Police-15 joining date",
+                                    help_text="Police-15, Calling Center par aamad (joining) ki tareekh.")
     from_unit = models.ForeignKey(Unit, on_delete=models.PROTECT, null=True, blank=True,
-                                  related_name="sent_stints", verbose_name="Came from")
+                                  related_name="sent_stints", verbose_name="Unit",
+                                  help_text="Woh unit / district jahan se deputation par aaya.")
     posting_order_no = models.CharField("Posting order no.", max_length=60, blank=True)
     posting_order_date = models.DateField("Posting order date", null=True, blank=True)
 
@@ -306,6 +324,19 @@ class PostingStint(TimeStampedModel):
                                "se takra rahi hain.")
                     raise ValidationError(msg)
 
+        if self.pk and self.employee_id:
+            old = PostingStint.objects.filter(pk=self.pk).values("posting_date", "transfer_date").first()
+            if old:
+                stranded = leaves_left_uncovered(self.employee_id, old["posting_date"], old["transfer_date"],
+                                                 exclude_stint=self.pk,
+                                                 new_range=(self.posting_date, self.transfer_date))
+                if stranded:
+                    a = stranded[0]
+                    raise ValidationError(
+                        f"Is employee ki {a.leave_type.code} chhutti {a.start_date:%d-%m-%Y} se {a.end_date:%d-%m-%Y} "
+                        "tak darj hai, jo is posting ki nayi tareekhon se bahar reh jayegi. Pehle chhutti ki tareekh "
+                        "theek karein ya cancel karein, phir posting / transfer darj karein.")
+
     @property
     def is_open(self):
         return self.transfer_date is None
@@ -318,3 +349,23 @@ class PostingStint(TimeStampedModel):
     @property
     def duration(self) -> str:
         return duration_text(self.duration_days)
+
+
+def leaves_left_uncovered(employee_id, old_start, old_end, exclude_stint=None, new_range=None):
+    """Active leaves inside a posting's old dates that would no longer fall inside any posting.
+
+    new_range=(start, end or None) is the posting's new dates; None means the posting is being deleted.
+    """
+    from django.apps import apps
+
+    if not apps.is_installed("leaves"):
+        return []
+    LeaveApplication = apps.get_model("leaves", "LeaveApplication")
+    end = old_end or date.max
+    leaves = LeaveApplication.objects.filter(employee_id=employee_id, status__in=("approved", "pending"),
+                                             start_date__lte=end, end_date__gte=old_start).select_related("leave_type")
+    ranges = [(s.posting_date, s.transfer_date or date.max) for s in
+              PostingStint.objects.filter(employee_id=employee_id).exclude(pk=exclude_stint)]
+    if new_range and new_range[0]:
+        ranges.append((new_range[0], new_range[1] or date.max))
+    return [a for a in leaves if not any(a.start_date >= r0 and a.end_date <= r1 for r0, r1 in ranges)]

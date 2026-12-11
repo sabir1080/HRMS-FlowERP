@@ -84,6 +84,8 @@ class CalcTests(PayBase):
         app.days = 3
         app.save()
         AttendanceRecord.objects.create(employee=self.a, date=date(2026, 3, 20), status="A")
+        # Marked absent on a day of approved leave: cut once (as leave), not twice.
+        AttendanceRecord.objects.create(employee=self.a, date=date(2026, 3, 11), status="A")
         s = PaySetting.get()
         s.deduct_absent = True
         s.save()
@@ -176,13 +178,13 @@ class ViewTests(PayBase):
 
 
 class PayHeadDeleteTests(PayBase):
-    def test_used_head_is_deactivated(self):
+    def test_used_head_is_not_deleted(self):
         run = PayrollRun.objects.create(month=self.month)
         services.generate(run)
         hra = PayHead.objects.get(code="HRA")
-        self.client.post(reverse("pay_heads"), {"delete": hra.pk})
-        hra.refresh_from_db()
-        self.assertFalse(hra.is_active)
+        r = self.client.post(reverse("pay_heads"), {"delete": hra.pk}, follow=True)
+        self.assertTrue(PayHead.objects.filter(pk=hra.pk, is_active=True).exists())
+        self.assertContains(r, "munsalik")
 
     def test_unused_head_is_deleted(self):
         h = PayHead.objects.create(name="Special Allowance", code="SPA", kind="allowance", value=100)

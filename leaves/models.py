@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q, Sum
+from django.utils import timezone
 
 from core.models import TimeStampedModel
 from employees.models import Employee
@@ -259,13 +260,46 @@ class LeaveEntry(models.Model):
         return f"{self.employee.name} {self.leave_type.code} {self.get_kind_display()} {num(self.days)}"
 
 
-def balance(employee, leave_type, upto: date | None = None) -> Decimal:
+def lapse_amount(leave_type, bal: Decimal) -> Decimal:
+    """What year-end closing takes away from a positive balance under this type's carry-forward rule."""
+    if bal <= 0:
+        return Decimal("0")
+    if not leave_type.carry_forward:
+        return bal
+    if leave_type.max_carry_forward is not None and bal > leave_type.max_carry_forward:
+        return bal - leave_type.max_carry_forward
+    return Decimal("0")
+
+
+def _raw_balance(employee, leave_type, upto=None) -> Decimal:
     qs = LeaveEntry.objects.filter(employee=employee, leave_type=leave_type)
     if upto:
         qs = qs.filter(date__lte=upto)
     return qs.aggregate(s=Sum("days"))["s"] or Decimal("0")
 
 
+def _unclosed_lapse(employee, leave_type, on: date) -> Decimal:
+    """Lapse still due from earlier years that ended before `on` but were not closed yet.
+
+    Without this, a new year's quota is added on top of last year's unused casual leave until someone
+    runs year-end closing, and the employee could take both.
+    """
+    total = Decimal("0")
+    for y in LeaveYear.objects.filter(status=LeaveYear.Status.OPEN, end_date__lt=on).order_by("start_date"):
+        total += lapse_amount(leave_type, _raw_balance(employee, leave_type, y.end_date) - total)
+    return total
+
+
+def balance(employee, leave_type, upto: date | None = None) -> Decimal:
+    """Leave balance on `upto` (default today), as if every finished year had been closed."""
+    on = upto or timezone.localdate()
+    return _raw_balance(employee, leave_type, upto) - _unclosed_lapse(employee, leave_type, on)
+
+
 def balances_for(employee) -> dict:
     rows = LeaveEntry.objects.filter(employee=employee).values("leave_type").annotate(s=Sum("days"))
-    return {r["leave_type"]: r["s"] or Decimal("0") for r in rows}
+    out = {r["leave_type"]: r["s"] or Decimal("0") for r in rows}
+    if LeaveYear.objects.filter(status=LeaveYear.Status.OPEN, end_date__lt=timezone.localdate()).exists():
+        for lt in LeaveType.objects.filter(pk__in=out):
+            out[lt.pk] -= _unclosed_lapse(employee, lt, timezone.localdate())
+    return out

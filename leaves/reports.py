@@ -65,7 +65,7 @@ def on_leave(request, f):
              a.leave_type.code, fmt(a.start_date), fmt(a.end_date), n(a.days), a.employee.mobile]
             for i, a in enumerate(qs.select_related("employee__shift").order_by("end_date"), 1)]
     posted = Employee.objects.posted_on(d).count()
-    return Result(["#", "Belt No", "Rank", "Name", "Shift", "Type", "From", "Wapsi (To)", "Days", "Mobile"], rows,
+    return Result(["#", "Belt No", "Rank", "Name", "Shift", "Type", "From", "Wapsi (To)", "Days", "Contact 1"], rows,
                   subtitle=f"{fmt(d)}", numeric_cols=(8,),
                   summary=[("Chhutti par", len(rows)), ("Posted", posted), ("Duty par", posted - len(rows))])
 
@@ -81,7 +81,8 @@ def leave_balances(request, f):
         emps = emps.filter(shift=f["shift"])
     sums = {(r["employee"], r["leave_type"]): r["s"] for r in LeaveEntry.objects.filter(employee__in=emps)
             .values("employee", "leave_type").annotate(s=Sum("days"))}
-    rows = [[i, e.belt_no, e.rank.name, emp_link(e)] + [n(sums.get((e.pk, t.pk))) for t in types]
+    rows = [[i, e.belt_no, e.rank.name, emp_link(e)] +
+            [n(sums.get((e.pk, t.pk))) if t.gender in ("", e.gender) else "—" for t in types]
             for i, e in enumerate(emps, 1)]
     return Result(["#", "Belt No", "Rank", "Name"] + [t.code for t in types], rows,
                   numeric_cols=tuple(range(4, 4 + len(types))), subtitle=f"As on {fmt(timezone.localdate())}")

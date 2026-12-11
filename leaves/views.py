@@ -240,8 +240,10 @@ def leave_approvals(request):
 def approval_steps(request):
     edit = get_object_or_404(ApprovalStep, pk=request.GET["edit"]) if request.GET.get("edit") else None
     if request.method == "POST" and request.POST.get("delete"):
-        get_object_or_404(ApprovalStep, pk=request.POST["delete"]).delete()
-        messages.success(request, "Level hata diya gaya.")
+        from core.usage import try_delete
+
+        deleted, msg = try_delete(get_object_or_404(ApprovalStep, pk=request.POST["delete"]))
+        (messages.success if deleted else messages.error)(request, msg)
         return redirect("leave_approval_steps")
     form = ApprovalStepForm(request.POST or None, instance=edit)
     if request.method == "POST" and form.is_valid():
@@ -297,7 +299,7 @@ def balance_api(request):
         return JsonResponse({"balances": []})
     bals = balances_for(emp)
     rows = [{"id": t.pk, "code": t.code, "name": t.name, "color": t.color, "balance": float(bals.get(t.pk, 0))}
-            for t in LeaveType.objects.filter(is_active=True)]
+            for t in LeaveType.objects.filter(is_active=True, gender__in=["", emp.gender])]
     last = emp.leaves.filter(status="approved").select_related("leave_type").first()
     return JsonResponse({"balances": rows, "last": f"{last.leave_type.code} {last.start_date:%d-%m-%Y} se "
                                                     f"{last.end_date:%d-%m-%Y} ({num(last.days)} din)" if last else ""})
@@ -316,9 +318,12 @@ def balance_list(request):
     sums = {}
     for r in LeaveEntry.objects.filter(employee__in=emps).values("employee", "leave_type").annotate(s=Sum("days")):
         sums[(r["employee"], r["leave_type"])] = r["s"]
-    rows = [{"emp": e, "bals": [sums.get((e.pk, t.pk), Decimal(0)) for t in types]} for e in emps]
+    # None = this leave type is not for this employee (e.g. Maternity for a male employee): shown as "—".
+    rows = [{"emp": e, "bals": [sums.get((e.pk, t.pk), Decimal(0)) if t.gender in ("", e.gender) else None
+                                for t in types]} for e in emps]
     if request.GET.get("export") == "xlsx" and is_enabled("excel_export", request):
-        data = [[i, r["emp"].belt_no, r["emp"].rank.name, r["emp"].name] + [float(b) for b in r["bals"]]
+        data = [[i, r["emp"].belt_no, r["emp"].rank.name, r["emp"].name] +
+                [float(b) if b is not None else "" for b in r["bals"]]
                 for i, r in enumerate(rows, 1)]
         return xlsx_response("Leave Balances", ["#", "Belt No", "Rank", "Name"] + [t.code for t in types], data)
     return render(request, "leaves/balances.html", {"rows": rows, "types": types, "q": q,
@@ -348,7 +353,7 @@ def _card_data(emp, year):
                        .select_related("application").order_by("date", "id"))
         before = LeaveEntry.objects.filter(employee=emp, leave_type=t, date__lt=year.start_date).exclude(
             year=year).aggregate(s=Sum("days"))["s"] or Decimal(0)
-        if not entries and before == 0 and not t.is_active:
+        if not entries and before == 0 and (not t.is_active or t.gender not in ("", emp.gender)):
             continue
         running = before
         lines = []
@@ -421,18 +426,10 @@ def leave_types(request):
     if request.GET.get("new"):
         edit = None
     if request.method == "POST" and request.POST.get("delete"):
-        t = get_object_or_404(LeaveType, pk=request.POST["delete"])
-        if t.entries.exists() or t.applications.exists():
-            # Has ledger history: hide it instead of deleting so balances and leave cards stay correct.
-            if t.is_active:
-                t.is_active = False
-                t.save(update_fields=["is_active"])
-            messages.warning(request, f"'{t.name}' ka record (chhutti / balance) mojood hai, is liye delete ki jagah "
-                                      "Inactive kar di gayi. Edit karke 'Active' tick karein to wapas aa jayegi.")
-        else:
-            name = t.name
-            t.delete()
-            messages.success(request, f"Leave type '{name}' delete ho gayi.")
+        from core.usage import try_delete
+
+        deleted, msg = try_delete(get_object_or_404(LeaveType, pk=request.POST["delete"]))
+        (messages.success if deleted else messages.error)(request, msg)
         return redirect("leave_types")
     form = LeaveTypeForm(request.POST or None, instance=edit)
     if request.method == "POST" and form.is_valid():
@@ -491,5 +488,7 @@ def year_close(request, pk):
     elif request.method == "POST":
         messages.error(request, f"Tasdeeq ke liye saal ({year.year}) likhein.")
     totals = {"lapse": sum(r["lapse"] for r in rows), "carry": sum(r["carry"] for r in rows)}
+    waiting = year.applications.filter(status=LeaveApplication.Status.PENDING).count() if year.is_open else 0
     return render(request, "leaves/year_close.html", {"year": year, "rows": rows, "can_close": can_close,
+                                                     "waiting": waiting,
                                                      "totals": totals, "page_title": f"Year-end Closing {year.year}"})

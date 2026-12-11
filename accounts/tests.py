@@ -22,12 +22,14 @@ class UserDeleteTests(TestCase):
         self.assertRedirects(r, reverse("user_list"))
         self.assertFalse(User.objects.filter(pk=u.pk).exists())
 
-    def test_used_account_is_disabled(self):
+    def test_used_account_is_kept_with_message(self):
         u = User.objects.create_user("oldclerk", password="x-Strong-pass-1", role="clerk")
         User.objects.filter(pk=u.pk).update(last_login=timezone.now())
-        self.client.post(reverse("user_delete", args=[u.pk]))
+        r = self.client.post(reverse("user_delete", args=[u.pk]), follow=True)
         u.refresh_from_db()
-        self.assertFalse(u.is_active)
+        self.assertTrue(u.is_active)                       # not deleted, not changed
+        self.assertContains(r, "delete nahi ho sakta")
+        self.assertContains(r, "login history")
 
     def test_cannot_delete_self(self):
         self.client.post(reverse("user_delete", args=[self.su.pk]))

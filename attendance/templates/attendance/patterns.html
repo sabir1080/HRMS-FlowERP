@@ -18,7 +18,7 @@
         </div>
         <div class="actions">
           <a class="btn btn-ghost btn-sm" href="?edit={{ it.p.pk }}"><svg class="ic ic-sm"><use href="#i-edit"/></svg></a>
-          <form method="post" data-confirm="Yeh pattern hatayein? Is ke employees ki rotation bhi hat jayegi.">{% csrf_token %}<input type="hidden" name="delete" value="{{ it.p.pk }}"><button class="btn btn-ghost btn-sm"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form>
+          <form method="post" data-confirm="Yeh pattern hatayein?">{% csrf_token %}<input type="hidden" name="delete" value="{{ it.p.pk }}"><button class="btn btn-ghost btn-sm"><svg class="ic ic-sm"><use href="#i-trash"/></svg></button></form>
         </div>
       </div>
     {% empty %}

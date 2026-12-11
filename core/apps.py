@@ -12,7 +12,7 @@ class CoreConfig(AppConfig):
 
         from . import audit
         from .features import sync_feature_flags
-        from .models import Rank, Shift, SiteSetting, Unit
+        from .models import Branch, Rank, Shift, SiteSetting, Unit, WorkNature
         from .registry import register_feature, register_nav, register_planned_module
 
         from django.db.models.signals import post_delete, post_save
@@ -20,7 +20,7 @@ class CoreConfig(AppConfig):
         from .models import AllowedComputer
         from .security import clear_remote_cache
 
-        audit.track(Rank, Shift, Unit, SiteSetting, AllowedComputer)
+        audit.track(Rank, Shift, Branch, WorkNature, Unit, SiteSetting, AllowedComputer)
         for model in (AllowedComputer, SiteSetting):
             post_save.connect(clear_remote_cache, sender=model, dispatch_uid=f"remote_cache_save_{model.__name__}")
             post_delete.connect(clear_remote_cache, sender=model, dispatch_uid=f"remote_cache_del_{model.__name__}")

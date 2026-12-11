@@ -14,12 +14,14 @@
       {% if current %}<span class="badge badge-good">Police-15, Calling Center par posted · {{ current.posting_date|date:"d-m-Y" }} se</span>
       {% else %}<span class="badge">Police-15, Calling Center par posted nahi</span>{% endif %}
       <span class="badge badge-{% status_tone emp.service_status %}">{{ emp.get_service_status_display }}</span>
+      {% if emp.branch %}<span class="badge plain">{{ emp.branch.name }}</span>{% endif %}
+      {% if emp.work_nature %}<span class="badge plain">{{ emp.work_nature.name }}</span>{% endif %}
       {% if emp.shift %}<span class="badge plain">{{ emp.shift.name }} shift</span>{% endif %}
       {% if emp.blood_group %}<span class="badge plain">Blood {{ emp.blood_group }}</span>{% endif %}
     </div>
   </div>
   <div class="profile-stats">
-    <div class="pstat"><small>Mobile</small><strong>{{ emp.mobile|default:"—" }}</strong></div>
+    <div class="pstat"><small>Contact 1</small><strong>{{ emp.mobile|default:"—" }}</strong></div>
     <div class="pstat"><small>Police-15, Calling Center total</small><strong>{{ emp.total_p15_text }}</strong></div>
     <div class="pstat"><small>Postings</small><strong>{{ stints|length }}</strong></div>
     {% if emp.retirement_date %}<div class="pstat"><small>Retirement</small><strong>{{ emp.retirement_date|date:"d-m-Y" }}</strong></div>{% endif %}
@@ -46,7 +48,7 @@
   <button class="tab active" type="button" data-tab="profile"><svg class="ic ic-sm"><use href="#i-user"/></svg>Profile</button>
   {% if "postings" in features %}<button class="tab" type="button" data-tab="postings"><svg class="ic ic-sm"><use href="#i-repeat"/></svg>Posting / Transfer <span class="count">{{ stints|length }}</span></button>{% endif %}
   {% for t in module_tabs %}<button class="tab" type="button" data-tab="{{ t.id }}"><svg class="ic ic-sm"><use href="#i-{{ t.icon }}"/></svg>{{ t.label }}{% if t.count is not None %} <span class="count">{{ t.count }}</span>{% endif %}</button>{% endfor %}
-  {% if "contact_history" in features %}<button class="tab" type="button" data-tab="contacts"><svg class="ic ic-sm"><use href="#i-phone"/></svg>Mobile history <span class="count">{{ contact_history|length }}</span></button>{% endif %}
+  {% if "contact_history" in features %}<button class="tab" type="button" data-tab="contacts"><svg class="ic ic-sm"><use href="#i-phone"/></svg>Contact history <span class="count">{{ contact_history|length }}</span></button>{% endif %}
 </div>
 
 <div class="tab-panel active" id="profile">
@@ -70,8 +72,12 @@
       <div><dt>BPS</dt><dd>{{ emp.effective_bps|default:"—" }}</dd></div>
       <div><dt>Belt / Badge no.</dt><dd class="mono">{{ emp.belt_no|default:"—" }}</dd></div>
       <div><dt>Personnel no.</dt><dd class="mono">{{ emp.personnel_no|default:"—" }}</dd></div>
-      <div><dt>Date of joining</dt><dd>{% if emp.date_of_joining %}{{ emp.date_of_joining|date:"d-m-Y" }} <span class="muted">({{ emp.service_length }})</span>{% else %}—{% endif %}</dd></div>
+      <div><dt>Date of appointment in service</dt><dd>{% if emp.date_of_joining %}{{ emp.date_of_joining|date:"d-m-Y" }} <span class="muted">({{ emp.service_length }})</span>{% else %}—{% endif %}</dd></div>
+      <div><dt>Police-15 joining date</dt><dd>{% if current %}{{ current.posting_date|date:"d-m-Y" }} <span class="muted">({{ current.duration }})</span>{% else %}—{% endif %}</dd></div>
       <div><dt>Retirement date</dt><dd>{{ emp.retirement_date|date:"d-m-Y"|default:"—" }}</dd></div>
+      <div><dt>Unit</dt><dd>{{ emp.deputed_from|default:"—" }}</dd></div>
+      <div><dt>Branch</dt><dd>{{ emp.branch.name|default:"—" }}</dd></div>
+      <div><dt>Nature of work</dt><dd>{{ emp.work_nature.name|default:"—" }}</dd></div>
       <div><dt>Shift</dt><dd>{% if emp.shift %}{{ emp.shift.name }} <span class="muted">{{ emp.shift.timing }}</span>{% else %}—{% endif %}</dd></div>
       <div><dt>Service status</dt><dd>{{ emp.get_service_status_display }}</dd></div>
     </dl>
@@ -79,8 +85,8 @@
   <div class="card">
     <div class="card-head"><h2><svg class="ic"><use href="#i-phone"/></svg> Contact</h2></div>
     <dl class="dl">
-      <div><dt>Mobile</dt><dd>{% if emp.mobile %}<a href="tel:{{ emp.mobile }}">{{ emp.mobile }}</a>{% else %}—{% endif %}</dd></div>
-      <div><dt>Alternate mobile</dt><dd>{{ emp.alternate_mobile|default:"—" }}</dd></div>
+      <div><dt>Contact 1</dt><dd>{% if emp.mobile %}<a href="tel:{{ emp.mobile }}">{{ emp.mobile }}</a>{% else %}—{% endif %}</dd></div>
+      <div><dt>Contact 2</dt><dd>{% if emp.alternate_mobile %}<a href="tel:{{ emp.alternate_mobile }}">{{ emp.alternate_mobile }}</a>{% else %}—{% endif %}</dd></div>
       <div><dt>WhatsApp</dt><dd>{{ emp.whatsapp|default:"—" }}</dd></div>
       <div><dt>Email</dt><dd>{{ emp.email|default:"—" }}</dd></div>
       <div><dt>Emergency contact</dt><dd>{% if emp.emergency_name %}{{ emp.emergency_name }}{% if emp.emergency_relation %} ({{ emp.emergency_relation }}){% endif %}{% else %}—{% endif %}</dd></div>
@@ -123,7 +129,7 @@
             </div>
           </div>
           <div class="stint-grid">
-            <div><small>Came from</small>{{ s.from_unit|default:"—" }}</div>
+            <div><small>Unit</small>{{ s.from_unit|default:"—" }}</div>
             <div><small>Posting order</small>{{ s.posting_order_no|default:"—" }}{% if s.posting_order_date %} · {{ s.posting_order_date|date:"d-m-Y" }}{% endif %}</div>
             {% if not s.is_open %}
             <div><small>Went to</small>{{ s.to_unit|default:"—" }}</div>

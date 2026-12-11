@@ -90,7 +90,7 @@ def att_absentees(request, f):
             best = max(best, streak)
         rows.append([len(rows) + 1, e.belt_no, e.rank.name, emp_link(e), len(ds), fmt(ds[-1]),
                      badge(f"{best} din lagataar", "critical") if best >= 3 else best, e.mobile])
-    return Result(["#", "Belt No", "Rank", "Name", "Absent din", "Aakhri", "Lagataar", "Mobile"], rows,
+    return Result(["#", "Belt No", "Rank", "Name", "Absent din", "Aakhri", "Lagataar", "Contact 1"], rows,
                   numeric_cols=(4,), subtitle=f"{fmt(f['date_from'])} se {fmt(f['date_to'])}",
                   summary=[("Employees", len(rows)), ("Kul absent din", sum(r[4] for r in rows))])
 

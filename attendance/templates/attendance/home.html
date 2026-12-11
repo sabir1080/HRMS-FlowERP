@@ -54,7 +54,7 @@
 <div class="card mt-lg">
   <div class="card-head"><h2><svg class="ic"><use href="#i-alert"/></svg> Ghair-haazir</h2><a class="btn btn-ghost btn-sm" href="{% url 'report_view' 'att_absentees' %}">Absentee report</a></div>
   <div class="table-wrap"><table class="table">
-    <thead><tr><th>Employee</th><th>Rank</th><th>Shift</th><th>Mobile</th><th>Remarks</th></tr></thead>
+    <thead><tr><th>Employee</th><th>Rank</th><th>Shift</th><th>Contact 1</th><th>Remarks</th></tr></thead>
     <tbody>{% for a in absentees %}<tr><td><a class="row-link" href="{% url 'employee_detail' a.employee.pk %}">{{ a.employee.name }}</a></td><td>{{ a.employee.rank.name }}</td><td>{{ a.shift|default:"—" }}</td><td>{{ a.employee.mobile|default:"—" }}</td><td>{{ a.remarks|default:"—" }}</td></tr>{% endfor %}</tbody>
   </table></div>
 </div>

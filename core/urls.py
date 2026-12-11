@@ -18,6 +18,7 @@ urlpatterns = [
     path("settings/system/restore/", views_system.system_restore, name="system_restore"),
     path("settings/system/restart/", views_system.system_restart, name="system_restart"),
     path("settings/system/stop/", views_system.system_stop, name="system_stop"),
+    path("settings/system/test-data/", views_system.system_demo, name="system_demo"),
     path("settings/system/autostart/", views_system.system_autostart, name="system_autostart"),
     path("system/ping/", views_system.system_ping, name="system_ping"),
     path("settings/computers/", views_computers.computers, name="computers"),

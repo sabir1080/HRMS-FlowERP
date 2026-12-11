@@ -1,26 +1,39 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="print-header"><div><h1>{{ site.org_name }}: Duty Roster {{ start|date:"F Y" }}</h1>{% if site.district %}<div class="print-place">{{ site.district }}</div>{% endif %}</div><small>Printed {% now "d-m-Y H:i" %}</small></div>
+<div class="print-header"><div><h1>{{ site.org_name }}: Duty Roster {{ period_title }}{% if branch %} · {{ branch.name }}{% endif %}</h1>{% if site.district %}<div class="print-place">{{ site.district }}</div>{% endif %}</div><small>Printed {% now "d-m-Y H:i" %}</small></div>
 <div class="page-head no-print">
   <form method="get" class="actions">
-    <a class="btn btn-ghost btn-icon" href="?month={{ prev_m|date:'Y-m' }}{% if shift_f %}&shift={{ shift_f }}{% endif %}" title="Pichla mahina">‹</a>
-    <input class="input" type="month" name="month" value="{{ start|date:'Y-m' }}" data-autosubmit style="width:auto">
-    <a class="btn btn-ghost btn-icon" href="?month={{ next_m|date:'Y-m' }}{% if shift_f %}&shift={{ shift_f }}{% endif %}" title="Agla mahina">›</a>
+    <div class="period-switch" role="group" aria-label="Roster period">
+      <a class="btn btn-sm {% if mode == 'month' %}btn-dark{% else %}btn-ghost{% endif %}" href="?{{ month_q }}">Monthly</a>
+      <a class="btn btn-sm {% if mode == 'week' %}btn-dark{% else %}btn-ghost{% endif %}" href="?{{ week_q }}">Weekly</a>
+    </div>
+    <input type="hidden" name="view" value="{{ mode }}">
+    <a class="btn btn-ghost btn-icon" href="?{{ prev_q }}" title="{% if mode == 'week' %}Pichla hafta{% else %}Pichla mahina{% endif %}">‹</a>
+    {% if mode == "week" %}
+    <input class="input" type="date" name="week" value="{{ period }}" data-autosubmit style="width:auto" title="Hafte ka koi bhi din chunein">
+    {% else %}
+    <input class="input" type="month" name="month" value="{{ period }}" data-autosubmit style="width:auto">
+    {% endif %}
+    <a class="btn btn-ghost btn-icon" href="?{{ next_q }}" title="{% if mode == 'week' %}Agla hafta{% else %}Agla mahina{% endif %}">›</a>
+    <select class="input select" name="branch" data-autosubmit style="width:auto"><option value="">Tamam branches</option>{% for b in branches %}<option value="{{ b.pk }}" {% if branch_f == b.pk|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>
     <select class="input select" name="shift" data-autosubmit style="width:auto"><option value="">Tamam shifts</option>{% for s in shifts %}<option value="{{ s.pk }}" {% if shift_f == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select>
     <select class="input select" name="rank" data-autosubmit style="width:auto"><option value="">Tamam ranks</option>{% for r in ranks %}<option value="{{ r.pk }}" {% if rank_f == r.pk|stringformat:"s" %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select>
   </form>
   <div class="actions">
     {% if perm.edit %}
-    <form method="post" action="{% url 'roster_generate' %}" class="actions">{% csrf_token %}
-      <input type="hidden" name="month" value="{{ start|date:'Y-m' }}">
+    <form method="post" action="{% url 'roster_generate' %}" class="actions" data-confirm="{{ period_title }}{% if branch %} ({{ branch.name }}){% endif %} ka roster generate karein?">{% csrf_token %}
+      <input type="hidden" name="view" value="{{ mode }}">
+      <input type="hidden" name="{% if mode == 'week' %}week{% else %}month{% endif %}" value="{{ period }}">
+      {% for k, v in filters.items %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
       <label class="muted" style="font-size:12.5px"><input type="checkbox" name="overwrite" value="1"> Haath ki tabdeeliyan bhi badlein</label>
-      <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-repeat"/></svg> Roster generate</button>
+      <button class="btn btn-primary" type="submit"><svg class="ic"><use href="#i-repeat"/></svg> {% if mode == "week" %}Hafte ka{% else %}Mahine ka{% endif %} roster generate</button>
     </form>
     <a class="btn btn-ghost" href="{% url 'roster_assign' %}"><svg class="ic"><use href="#i-users"/></svg> Rotation</a>
     {% endif %}
     <button class="btn btn-ghost" type="button" data-print><svg class="ic"><use href="#i-print"/></svg> Print</button>
   </div>
 </div>
+{% if filters %}<p class="muted no-print" style="margin:-6px 0 12px;font-size:12.5px">Generate sirf upar chune gaye logon{% if branch %} ({{ branch.name }}){% endif %} ka roster banayega.</p>{% endif %}
 
 {% if unplanned %}<div class="alert alert-warning no-print"><svg class="ic"><use href="#i-info"/></svg><div>{{ unplanned }} khanon ka roster abhi bana nahi. Wahan employee ki mojooda shift dikh rahi hai (halki). <strong>Roster generate</strong> dabayein.</div></div>{% endif %}
 
@@ -32,9 +45,9 @@
 
 <div class="card">
   <div class="roster-wrap">
-    <table class="roster" data-roster data-month="{{ start|date:'Y-m' }}">
+    <table class="roster{% if mode == 'week' %} roster-week{% endif %}" data-roster>
       <thead>
-        <tr><th class="sticky-col">Employee</th>{% for d in days %}<th class="{% if d.weekday == 6 %}wk{% endif %}"><small>{{ d|date:"D"|slice:":2" }}</small>{{ d.day }}</th>{% endfor %}</tr>
+        <tr><th class="sticky-col">Employee</th>{% for d in days %}<th class="{% if d.weekday == 6 %}wk{% endif %}"><small>{% if mode == "week" %}{{ d|date:"D" }}{% else %}{{ d|date:"D"|slice:":2" }}{% endif %}</small>{{ d.day }}{% if mode == "week" %} <small>{{ d|date:"M" }}</small>{% endif %}</th>{% endfor %}</tr>
       </thead>
       <tbody>
       {% for r in rows %}
@@ -45,7 +58,7 @@
             {% else %}<td class="cell{% if c.leave %} lv{% endif %}{% if not c.planned %} unplanned{% endif %}{% if c.manual %} manual{% endif %}{% if c.today %} today{% endif %}{% if c.weekend %} wk{% endif %}"
                 {% if perm.edit %}data-emp="{{ r.emp.pk }}" data-date="{{ c.d|date:'Y-m-d' }}"{% endif %}
                 title="{{ r.emp.name }} · {{ c.d|date:'d M' }}{% if c.leave %} · {{ c.leave }} chhutti{% endif %}">
-              <span class="code" style="{% if c.color %}background:{{ c.color }};{% elif c.code == 'O' %}background:#cbd5e1;color:#334155;{% endif %}">{% if c.leave %}{{ c.leave }}{% else %}{{ c.code }}{% endif %}</span></td>{% endif %}
+              <span class="code" style="{% if c.color %}background:{{ c.color }};{% elif c.code == 'O' %}background:#cbd5e1;color:#334155;{% endif %}">{% if c.leave %}{{ c.leave }}{% else %}{{ c.code }}{% endif %}</span>{% if mode == "week" %}<small class="cell-name">{% if c.leave %}Chhutti{% else %}{{ c.name }}{% endif %}</small>{% endif %}</td>{% endif %}
           {% endfor %}
         </tr>
       {% empty %}
@@ -101,6 +114,8 @@
       if (!td.classList.contains("lv")) span.textContent = d.code;
       span.style.background = d.code === "O" ? "#cbd5e1" : d.color;
       span.style.color = d.code === "O" ? "#334155" : "";
+      const label = td.querySelector(".cell-name");
+      if (label && !td.classList.contains("lv")) label.textContent = b.querySelector("small").textContent;
       td.classList.remove("unplanned"); td.classList.add("manual");
     });
   }));

@@ -3,7 +3,6 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import ProtectedError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -13,8 +12,8 @@ from django.conf import settings
 
 from . import audit
 from .features import feature_required, request_features
-from .forms import RankForm, ShiftForm, SiteSettingForm, UnitForm
-from .models import AuditLog, FeatureFlag, Rank, Shift, SiteSetting, Unit
+from .forms import BranchForm, RankForm, ShiftForm, SiteSettingForm, UnitForm, WorkNatureForm
+from .models import AuditLog, Branch, FeatureFlag, Rank, Shift, SiteSetting, Unit, WorkNature
 from django.core.exceptions import PermissionDenied
 
 from .permissions import action_required, can
@@ -97,14 +96,25 @@ MASTERS = {
     "ranks": {"model": Rank, "form": RankForm, "title": "Ranks", "icon": "badge",
               "columns": [("name", "Rank"), ("short_name", "Short"), ("bps", "BPS"),
                           ("sanctioned_strength", "Sanctioned"), ("order", "Order"), ("is_active", "Active")],
-              "help": "Ranks aur un ki sanctioned (manzoor shuda) asamiyan. Order se seniority tay hoti hai."},
+              "add_title": "Nayi rank",
+               "help": "Ranks aur un ki sanctioned (manzoor shuda) asamiyan. Order se seniority tay hoti hai."},
     "shifts": {"model": Shift, "form": ShiftForm, "title": "Shifts", "icon": "clock",
                "columns": [("name", "Shift"), ("code", "Code"), ("timing", "Timing"), ("min_strength", "Min. nafri"),
                            ("order", "Order"), ("is_active", "Active")],
+               "add_title": "Nayi shift",
                "help": "Morning, Evening, Night, General. Waqt aur rang badal sakte hain."},
+    "branches": {"model": Branch, "form": BranchForm, "title": "Branches", "icon": "layers",
+                 "columns": [("name", "Branch"), ("order", "Order"), ("is_active", "Active")],
+                 "add_title": "Nayi branch",
+               "help": "Police-15, Calling Center ke andar ki branches, jaise DSP Office, Calling Center, Dispatch."},
+    "work": {"model": WorkNature, "form": WorkNatureForm, "title": "Nature of Work", "icon": "note",
+             "columns": [("name", "Nature of work"), ("order", "Order"), ("is_active", "Active")],
+             "add_title": "Naya kaam (nature of work)",
+               "help": "Employee ka kaam / duty, jaise Call Taker, Dispatcher, Orderly, Driver."},
     "units": {"model": Unit, "form": UnitForm, "title": "Units / Stations", "icon": "building",
               "columns": [("name", "Unit / Station"), ("district", "District"), ("is_active", "Active")],
-              "help": "Woh units jahan se employee aaya ya jahan transfer hua."},
+              "add_title": "Nayi unit / station",
+               "help": "Woh units jahan se employee aaya ya jahan transfer hua."},
 }
 
 
@@ -119,12 +129,10 @@ def master_list(request, kind="ranks"):
         edit_obj = get_object_or_404(model, pk=request.GET["edit"])
 
     if request.method == "POST" and request.POST.get("delete"):
-        obj = get_object_or_404(model, pk=request.POST["delete"])
-        try:
-            obj.delete()
-            messages.success(request, f"'{obj}' delete ho gaya.")
-        except ProtectedError:
-            messages.error(request, f"'{obj}' istemal mein hai, delete nahi ho sakta. Is ko Inactive kar dein.")
+        from .usage import try_delete
+
+        deleted, msg = try_delete(get_object_or_404(model, pk=request.POST["delete"]))
+        (messages.success if deleted else messages.error)(request, msg)
         return redirect("master_list_kind", kind=kind)
 
     form = cfg["form"](request.POST or None, instance=edit_obj)

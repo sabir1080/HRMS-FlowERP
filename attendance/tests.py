@@ -104,3 +104,63 @@ class AttendanceViewTests(AttBase):
         self.client.force_login(v)
         self.assertEqual(self.client.get(reverse("attendance_home")).status_code, 200)
         self.assertEqual(self.client.get(reverse("roll_call", args=[self.M.pk])).status_code, 403)
+
+
+class RosterPeriodBranchTests(TestCase):
+    """Weekly / monthly roster and the branch filter."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from datetime import date as _date
+
+        from core.features import sync_feature_flags
+        from core.models import Branch, Rank, Shift
+        from employees.models import Employee, PostingStint
+
+        sync_feature_flags()
+        cls.su = User.objects.create_user("boss2", password="x-Strong-pass-1", role="superadmin")
+        rank = Rank.objects.get(short_name="PC")
+        cls.M = Shift.objects.get(name="Morning")
+        cls.cc = Branch.objects.get(name="Calling Center")
+        cls.dsp = Branch.objects.get(name="DSP Office")
+        cls.a = Employee.objects.create(name="Caller A", cnic="42101-2000001-1", rank=rank, shift=cls.M, branch=cls.cc)
+        cls.b = Employee.objects.create(name="Orderly B", cnic="42101-2000002-1", rank=rank, shift=cls.M,
+                                        branch=cls.dsp)
+        for e in (cls.a, cls.b):
+            PostingStint.objects.create(employee=e, posting_date=_date(2020, 1, 1))
+
+    def setUp(self):
+        self.client.force_login(self.su)
+
+    def test_weekly_view_shows_seven_days_from_monday(self):
+        r = self.client.get(reverse("roster_month"), {"view": "week", "week": "2026-12-10"})  # a Thursday
+        self.assertEqual(r.status_code, 200)
+        days = r.context["days"]
+        self.assertEqual(len(days), 7)
+        self.assertEqual(days[0].isoformat(), "2026-12-07")
+        self.assertEqual(days[0].weekday(), 0)
+
+    def test_branch_filter(self):
+        r = self.client.get(reverse("roster_month"), {"branch": self.cc.pk})
+        self.assertContains(r, "Caller A")
+        self.assertNotContains(r, "Orderly B")
+
+    def test_weekly_generate_only_for_branch(self):
+        from .models import RosterEntry
+
+        r = self.client.post(reverse("roster_generate"), {"view": "week", "week": "2026-12-10",
+                                                          "branch": self.cc.pk})
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("view=week", r["Location"])
+        self.assertIn(f"branch={self.cc.pk}", r["Location"])
+        self.assertEqual(RosterEntry.objects.filter(employee=self.a).count(), 7)
+        self.assertFalse(RosterEntry.objects.filter(employee=self.b).exists())
+        dates = sorted(RosterEntry.objects.values_list("date", flat=True))
+        self.assertEqual((dates[0].isoformat(), dates[-1].isoformat()), ("2026-12-07", "2026-12-13"))
+
+    def test_monthly_generate_still_whole_month(self):
+        from .models import RosterEntry
+
+        self.client.post(reverse("roster_generate"), {"month": "2026-02"})
+        self.assertEqual(RosterEntry.objects.filter(employee=self.a).count(), 28)
+        self.assertEqual(RosterEntry.objects.filter(employee=self.b).count(), 28)

@@ -97,4 +97,26 @@
     <div class="form-actions"><button class="btn btn-warn" {% if not launcher or not is_sqlite %}disabled{% endif %}><svg class="ic"><use href="#i-history"/></svg> Backup wapas lagayein</button></div>
   </form>
 </div>
+
+<div class="card mt-lg">
+  <div class="card-head"><div><h2><svg class="ic"><use href="#i-users"/></svg> Test data (aazmaane ke liye)</h2>
+    <small class="muted">Farzi employees, roster, haazri, chhuttiyan aur payroll, taake har screen chala kar dekh sakein. Asli data daalne se pehle hata dein.</small></div></div>
+  <div class="card-body" style="display:grid;gap:12px">
+    {% if demo_loaded %}
+      <div class="alert alert-warning"><svg class="ic"><use href="#i-info"/></svg>
+        <div><strong>Abhi test data laga hua hai.</strong> Test logins: <span class="mono">demo_officer</span> (Admin), <span class="mono">demo_clerk</span> (Clerk), <span class="mono">demo_viewer</span> (Viewer), <span class="mono">demo_employee</span> (Employee), sab ka password <span class="mono">{{ demo_password }}</span>.<br>
+        Check kar lein to <strong>"Test data hatayein"</strong> dabayein. Sirf farzi records hatenge (CNIC 00000- wale employees aur demo_ wale logins).</div></div>
+      <form method="post" action="{% url 'system_demo' %}" data-confirm="Saara test data hata dein? Pehle backup khud banega.">{% csrf_token %}
+        <input type="hidden" name="action" value="remove">
+        <button class="btn btn-warn"><svg class="ic"><use href="#i-trash"/></svg> Test data hatayein</button></form>
+    {% elif demo_can_load %}
+      <p class="muted" style="margin:0;font-size:13px">System abhi khali hai. Test data se 37 farzi employees (2 transfer ho chuke) (DSP Office, Calling Center, Dispatch), rotation roster, pichle 7 din ki haazri, chhuttiyan (CL, EL, ML, Maternity, Paternity, aik pending) aur pichle mahine ka payroll ban jayega. Pehle backup khud banega.</p>
+      <form method="post" action="{% url 'system_demo' %}" data-confirm="Test data daalein?">{% csrf_token %}
+        <input type="hidden" name="action" value="load">
+        <button class="btn btn-primary"><svg class="ic"><use href="#i-plus"/></svg> Test data daalein</button></form>
+    {% else %}
+      <p class="muted" style="margin:0;font-size:13px">Is system mein asli employees mojood hain, is liye test data nahi dala ja sakta (asli aur farzi data mix na ho).</p>
+    {% endif %}
+  </div>
+</div>
 {% endblock %}

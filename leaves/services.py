@@ -11,7 +11,7 @@ from core.audit import get_current_user
 from employees.models import Employee, PostingStint
 
 from .models import (ApprovalAction, ApprovalStep, LeaveApplication, LeaveEntry, LeaveType, LeaveYear, balance,
-                     num)
+                     lapse_amount, num)
 
 D0 = Decimal("0")
 
@@ -108,7 +108,9 @@ def validate_application(app: LeaveApplication):
         if not covered:
             raise ValidationError("Yeh employee in tamam dates mein Police-15, Calling Center par posted nahi tha.")
 
-        current = balance(emp, lt)
+        # Balance within this leave's own year: later years' credits don't count, and the unused part
+        # of an earlier year that would lapse at closing is left out even if that year is still open.
+        current = balance(emp, lt, upto=year.end_date)
         if app.pk:
             own = LeaveEntry.objects.filter(application_id=app.pk).aggregate(s=Sum("days"))["s"] or D0
             current -= own  # own entry is negative; add it back
@@ -346,12 +348,7 @@ def closing_preview(year: LeaveYear):
         pk__in={s["employee"] for s in sums})}
     for s in sums:
         lt, bal = types[s["leave_type"]], s["bal"] or D0
-        lapse = D0
-        if bal > 0:
-            if not lt.carry_forward:
-                lapse = bal
-            elif lt.max_carry_forward is not None and bal > lt.max_carry_forward:
-                lapse = bal - lt.max_carry_forward
+        lapse = lapse_amount(lt, bal)
         rows.append({"employee": emps[s["employee"]], "leave_type": lt, "balance": bal, "lapse": lapse,
                      "carry": bal - lapse})
     rows.sort(key=lambda r: (r["employee"].rank.order, r["employee"].name, r["leave_type"].order))
@@ -364,6 +361,11 @@ def close_year(year: LeaveYear, user):
         raise ValidationError("Yeh saal pehle se band hai.")
     if timezone.localdate() <= year.end_date:
         raise ValidationError(f"{year} abhi khatam nahi hua ({fmt(year.end_date)}).")
+    waiting = year.applications.filter(status=LeaveApplication.Status.PENDING).count()
+    if waiting:
+        raise ValidationError(f"{year} ki {waiting} chhutti ki darkhwast(ein) abhi approval ke intezar mein hain. "
+                              "Saal band karne se pehle Leave Approvals mein un ka faisla karein (approve, reject "
+                              "ya cancel). Band saal mein un par faisla nahi ho sakega.")
     run_credits(year, upto=year.end_date)
     lapses = 0
     for r in closing_preview(year):

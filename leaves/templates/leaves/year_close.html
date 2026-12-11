@@ -6,6 +6,11 @@
   <div>{% if year.is_open %}{{ year }} abhi khatam nahi hua ({{ year.end_date|date:"d-m-Y" }}). Neeche sirf <strong>andaza</strong> hai ke closing par kya hoga.{% else %}Yeh saal pehle hi band ho chuka hai.{% endif %}</div>
 </div>
 {% endif %}
+{% if waiting %}
+<div class="alert alert-error"><svg class="ic"><use href="#i-alert"/></svg>
+  <div>{{ year }} ki <strong>{{ waiting }}</strong> darkhwast(ein) abhi approval ke intezar mein hain. Saal band karne se pehle <a href="{% url 'leave_approvals' %}">Leave Approvals</a> mein un ka faisla karein.</div>
+</div>
+{% endif %}
 <div class="kpis">
   <div class="kpi"><div class="kpi-top"><span class="kpi-label">Kul lapse hone wale din</span><span class="kpi-icon" style="background:var(--warning-bg);color:var(--warning)"><svg class="ic"><use href="#i-x"/></svg></span></div><div class="kpi-value">{{ totals.lapse|floatformat:"-1" }}</div></div>
   <div class="kpi"><div class="kpi-top"><span class="kpi-label">Agle saal jane wale din</span><span class="kpi-icon" style="background:var(--good-bg);color:var(--good)"><svg class="ic"><use href="#i-arrow-out"/></svg></span></div><div class="kpi-value">{{ totals.carry|floatformat:"-1" }}</div></div>

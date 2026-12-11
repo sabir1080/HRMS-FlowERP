@@ -12,7 +12,7 @@ from employees.models import Employee, PostingStint
 from reports.registry import REPORTS
 
 from . import services
-from .models import LeaveApplication, LeaveEntry, LeaveType, LeaveYear, balance
+from .models import LeaveApplication, LeaveEntry, LeaveType, LeaveYear, balance, balances_for
 
 
 class LeaveBase(TestCase):
@@ -199,7 +199,8 @@ class LeaveViewTests(LeaveBase):
                            ("employee_detail", [self.emp.pk])]:
             self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 200, name)
         r = self.client.get(reverse("leave_balance_api") + f"?employee={self.emp.pk}")
-        self.assertEqual(len(r.json()["balances"]), 3)
+        # Maternity is not offered for a male employee; Paternity is.
+        self.assertEqual([b["code"] for b in r.json()["balances"]], ["CL", "EL", "ML", "PAT"])
 
     def test_leave_reports(self):
         for key, rep in REPORTS.items():
@@ -228,14 +229,143 @@ class LeaveViewTests(LeaveBase):
 
 
 class LeaveTypeDeleteTests(LeaveBase):
-    def test_type_with_history_is_deactivated_not_deleted(self):
+    def test_type_with_history_is_not_deleted(self):
         self.assertTrue(self.CL.entries.exists())
-        r = self.client.post(reverse("leave_types"), {"delete": self.CL.pk})
-        self.assertRedirects(r, reverse("leave_types"))
-        self.CL.refresh_from_db()
-        self.assertFalse(self.CL.is_active)
+        r = self.client.post(reverse("leave_types"), {"delete": self.CL.pk}, follow=True)
+        self.assertTrue(LeaveType.objects.filter(pk=self.CL.pk, is_active=True).exists())
+        self.assertContains(r, "munsalik")
+        self.assertContains(r, "leave ledger")
 
     def test_unused_type_is_deleted(self):
         t = LeaveType.objects.create(name="Study Leave", code="SL", credit_method="manual")
         self.client.post(reverse("leave_types"), {"delete": t.pk})
         self.assertFalse(LeaveType.objects.filter(pk=t.pk).exists())
+
+
+class MaternityTests(LeaveBase):
+    def test_maternity_for_female_only(self):
+        from django.core.exceptions import ValidationError
+
+        mat = LeaveType.objects.get(code="MAT")
+        self.assertEqual(mat.gender, "F")
+        her = Employee.objects.create(name="Sana Bibi", cnic="42101-3333333-2", rank=Rank.objects.first(),
+                                      gender="F")
+        PostingStint.objects.create(employee=her, posting_date=date(self.y - 2, 1, 1))
+        services.run_credits(self.year)
+        self.assertEqual(balance(her, mat), Decimal("90"))
+        self.assertEqual(balance(self.emp, mat), Decimal("0"))      # male: no credit
+        with self.assertRaises(ValidationError):
+            self.make(mat, date(self.y, 1, 2), date(self.y, 1, 5))  # self.emp is male
+
+
+    def test_paternity_for_male_only(self):
+        from django.core.exceptions import ValidationError
+
+        pat = LeaveType.objects.get(code="PAT")
+        self.assertEqual(balance(self.emp, pat), Decimal("30"))
+        app = self.make(pat, date(self.y, 1, 2), date(self.y, 1, 8))
+        self.assertEqual(balance(self.emp, pat), Decimal("23"))
+        her = Employee.objects.create(name="Sana Bibi", cnic="42101-3333334-2", rank=Rank.objects.first(),
+                                      gender="F")
+        PostingStint.objects.create(employee=her, posting_date=date(self.y - 2, 1, 1))
+        app = LeaveApplication(employee=her, leave_type=pat, start_date=date(self.y, 1, 2),
+                               end_date=date(self.y, 1, 3))
+        with self.assertRaises(ValidationError):
+            app.full_clean()
+            services.save_application(app)
+
+
+class ApprovalStepDeleteTests(LeaveBase):
+    def test_delete_rules(self):
+        from .models import ApprovalAction, ApprovalStep
+
+        url = reverse("leave_approval_steps")
+        free = ApprovalStep.objects.create(order=1, name="Unused")
+        self.client.post(url, {"delete": free.pk})
+        self.assertFalse(ApprovalStep.objects.filter(pk=free.pk).exists())
+
+        step = ApprovalStep.objects.create(order=1, name="In-charge")
+        app = self.make(self.CL, date(self.y, 1, 2), date(self.y, 1, 2))
+        app.status, app.current_step = LeaveApplication.Status.PENDING, step
+        app.save()
+        self.client.post(url, {"delete": step.pk})
+        self.assertTrue(ApprovalStep.objects.filter(pk=step.pk, is_active=True).exists())  # request waiting
+
+        app.status, app.current_step = LeaveApplication.Status.APPROVED, None
+        app.save()
+        ApprovalAction.objects.create(application=app, step=step, step_name=step.name, action="approve")
+        r = self.client.post(url, {"delete": step.pk}, follow=True)
+        self.assertTrue(ApprovalStep.objects.filter(pk=step.pk, is_active=True).exists())  # history
+        self.assertContains(r, "munsalik")
+
+
+class YearEdgeTests(LeaveBase):
+    """Bugs found in the business-logic review."""
+
+    def test_cannot_close_year_with_pending_requests(self):
+        from unittest import mock
+
+        from django.core.exceptions import ValidationError
+
+        app = LeaveApplication(employee=self.emp, leave_type=self.CL, start_date=date(self.y, 1, 5),
+                               end_date=date(self.y, 1, 5))
+        app.full_clean()
+        services.submit_application(app, self.su)
+        with mock.patch("django.utils.timezone.localdate", return_value=date(self.y + 1, 1, 2)):
+            with self.assertRaises(ValidationError):
+                services.close_year(self.year, self.su)
+        self.year.refresh_from_db()
+        self.assertTrue(self.year.is_open)
+
+    def test_new_year_does_not_double_casual_leave_before_closing(self):
+        from unittest import mock
+
+        from django.core.exceptions import ValidationError
+
+        later = date(self.y + 1, 1, 10)
+        with mock.patch("django.utils.timezone.localdate", return_value=later):
+            nxt = services.ensure_year(self.y + 1)
+            services.run_credits(nxt)
+            # 2026 still open: its 20 unused CL days would lapse, so only the new 20 are available.
+            self.assertEqual(balance(self.emp, self.CL), Decimal("20"))
+            self.assertEqual(balances_for(self.emp)[self.CL.pk], Decimal("20"))
+            # EL carries forward: nothing is taken away.
+            self.assertEqual(balance(self.emp, self.EL), Decimal(4 * self.today.month + 4))
+            # A late entry for last December still sees last year's balance, not the new year's credit.
+            old = LeaveApplication(employee=self.emp, leave_type=self.CL, start_date=date(self.y, 12, 1),
+                                   end_date=date(self.y, 12, 10))
+            old.full_clean()
+            services.save_application(old)
+            self.assertEqual(balance(self.emp, self.CL, upto=date(self.y, 12, 31)), Decimal("10"))
+            # The new year allows its own 20 days and no more.
+            big = LeaveApplication(employee=self.emp, leave_type=self.CL, start_date=date(self.y + 1, 1, 12),
+                                   end_date=date(self.y + 1, 1, 21))
+            big.full_clean()
+            services.save_application(big)
+            more = LeaveApplication(employee=self.emp, leave_type=self.CL, start_date=date(self.y + 1, 2, 2),
+                                    end_date=date(self.y + 1, 2, 12))
+            with self.assertRaises(ValidationError):
+                more.full_clean()
+            # After closing, the numbers stay the same.
+            services.close_year(self.year, self.su)
+            self.assertEqual(balance(self.emp, self.CL), Decimal("10"))
+
+    def test_transfer_cannot_cut_through_a_recorded_leave(self):
+        from django.core.exceptions import ValidationError
+
+        start = date(self.y, 1, 2)
+        self.make(self.CL, start, start + timedelta(days=4))
+        st = self.emp.stints.get(transfer_date__isnull=True)
+        st.transfer_date, st.transfer_reason = start + timedelta(days=1), "transfer"
+        with self.assertRaises(ValidationError):
+            st.full_clean()
+        st.transfer_date = start + timedelta(days=4)                 # last day of the leave is fine
+        st.full_clean()
+
+    def test_posting_with_leave_cannot_be_deleted(self):
+        start = date(self.y, 1, 2)
+        self.make(self.CL, start, start)
+        st = self.emp.stints.get(transfer_date__isnull=True)
+        r = self.client.post(reverse("stint_delete", args=[st.pk]), follow=True)
+        self.assertTrue(self.emp.stints.filter(pk=st.pk).exists())
+        self.assertContains(r, "delete nahi ho sakti")

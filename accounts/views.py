@@ -70,12 +70,17 @@ def user_delete(request, pk):
     if user.is_superuser and not request.user.is_superuser:
         messages.error(request, "Is account ko sirf system owner hata sakta hai.")
         return redirect("user_list")
-    if user.last_login or AuditLog.objects.filter(user=user).exists():
-        if user.is_active:
-            user.is_active = False
-            user.save(update_fields=["is_active"])
-        messages.warning(request, f"'{user.username}' ka purana record (login / tabdeeliyan) mojood hai, is liye delete ki "
-                                  "jagah Disabled kar diya gaya. Edit karke 'Active' tick karein to wapas chalu ho jayega.")
+    from core.usage import blocked_message, linked_records
+
+    links = linked_records(user)
+    if user.last_login:
+        links.insert(0, "login history")
+    n_audit = AuditLog.objects.filter(user=user).count()
+    if n_audit:
+        links.append(f"{n_audit} audit log entries")
+    if links:
+        messages.error(request, blocked_message(
+            user.username, links, "Agar is user ko rokna hai to Edit karke 'Active' ka tick hata dein (Disable)."))
     else:
         name = user.username
         user.delete()
