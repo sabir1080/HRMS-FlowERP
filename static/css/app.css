@@ -472,6 +472,12 @@ input.input.file { padding: 7px; }
 .roster .wk { background: #fafbfd; }
 .roster td.na { background: repeating-linear-gradient(-45deg, #f8fafc, #f8fafc 4px, #eef2f7 4px, #eef2f7 5px); }
 .roster tfoot th, .roster tfoot td { background: var(--surface-2); font-weight: 650; padding: 6px 2px; font-variant-numeric: tabular-nums; }
+.roster-week { width: 100%; }
+.roster-week thead th { min-width: 96px; }
+.roster-week td.cell { padding: 6px 4px; }
+.roster-week .cell-name { display: block; margin-top: 3px; font-size: 11px; color: var(--muted); }
+.period-switch { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); }
+.period-switch .btn { border: 0; }
 .roster tfoot td.short { background: var(--critical-bg); color: var(--critical); }
 .cell-pop { position: absolute; z-index: 60; display: flex; gap: 6px; padding: 8px; background: var(--surface);
             border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); }

@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 
 from core.forms import StyledFormMixin
 from core.features import feature_required
-from core.models import Rank, Shift
+from core.models import Branch, Rank, Shift
 from core.permissions import action_required
 from employees.models import Employee
 
@@ -32,6 +32,47 @@ def _month(request):
         return datetime.strptime(raw, "%Y-%m").date()
     except ValueError:
         return timezone.localdate().replace(day=1)
+
+
+def _roster_period(request):
+    """Monthly or weekly roster period from GET/POST.
+
+    Returns (mode, start, end, prev_start, next_start, period_value) where period_value is what the
+    month / week input holds (YYYY-MM or the week's Monday as YYYY-MM-DD).
+    """
+    src = request.POST if request.method == "POST" else request.GET
+    mode = "week" if src.get("view") == "week" else "month"
+    if mode == "week":
+        d = parse_date(src.get("week") or "") or timezone.localdate()
+        start = d - timedelta(days=d.weekday())          # Monday
+        end = start + timedelta(days=6)
+        return mode, start, end, start - timedelta(days=7), start + timedelta(days=7), start.isoformat()
+    start, end = services.month_bounds(_month(request))
+    return mode, start, end, (start - timedelta(days=1)).replace(day=1), end + timedelta(days=1), f"{start:%Y-%m}"
+
+
+def _roster_filters(src):
+    """Branch / shift / rank filters shared by the roster page and roster generation."""
+    return {k: src.get(k, "") for k in ("branch", "shift", "rank") if (src.get(k) or "").isdigit()}
+
+
+def _roster_employees(start, end, filters):
+    emps = Employee.objects.posted_between(start, end).filter(service_status="active")
+    if filters.get("branch"):
+        emps = emps.filter(branch_id=filters["branch"])
+    if filters.get("shift"):
+        emps = emps.filter(shift_id=filters["shift"])
+    if filters.get("rank"):
+        emps = emps.filter(rank_id=filters["rank"])
+    return emps
+
+
+def _roster_query(mode, period, filters):
+    from urllib.parse import urlencode
+
+    params = {"view": mode, "week" if mode == "week" else "month": period}
+    params.update(filters)
+    return urlencode(params)
 
 
 # ================================================================== Attendance
@@ -91,17 +132,11 @@ def roll_call(request, shift_pk):
 @action_required("view")
 @feature_required("roster")
 def roster_month(request):
-    start, end = services.month_bounds(_month(request))
+    mode, start, end, prev_p, next_p, period = _roster_period(request)
     days = list(services.daterange(start, end))
-    shift_f = request.GET.get("shift")
-    rank_f = request.GET.get("rank")
-    emps = Employee.objects.posted_between(start, end).filter(service_status="active").select_related(
-        "rank", "shift").order_by("shift__order", "rank__order", "name")
-    if shift_f:
-        emps = emps.filter(shift_id=shift_f)
-    if rank_f:
-        emps = emps.filter(rank_id=rank_f)
-    emps = list(emps)
+    filters = _roster_filters(request.GET)
+    emps = list(_roster_employees(start, end, filters).select_related("rank", "shift", "branch").order_by(
+        "shift__order", "rank__order", "name"))
     ids = [e.pk for e in emps]
     entries = {(r.employee_id, r.date): r for r in RosterEntry.objects.filter(
         employee_id__in=ids, date__range=(start, end)).select_related("shift")}
@@ -126,6 +161,7 @@ def roster_month(request):
             if not off and sh and not lv:
                 per_day[d][sh.pk] += 1
             cells.append({"d": d, "code": code, "color": sh.color if sh and not off else "",
+                          "name": "Rest" if off else (sh.name if sh else ""),
                           "leave": lv.leave_type.code if lv else "", "planned": entry is not None,
                           "manual": entry.manual if entry else False, "today": d == today,
                           "weekend": d.weekday() == 6})
@@ -135,13 +171,22 @@ def roster_month(request):
         vals = [{"n": per_day[d][s.pk], "short": bool(s.min_strength) and per_day[d][s.pk] < s.min_strength}
                 for d in days]
         strength.append({"shift": s, "vals": vals, "short_days": sum(1 for v in vals if v["short"])})
-    prev_m = (start - timedelta(days=1)).replace(day=1)
-    next_m = end + timedelta(days=1)
     unplanned = sum(1 for r in rows for c in r["cells"] if not c.get("na") and not c.get("planned"))
+    prev_period = f"{prev_p:%Y-%m}" if mode == "month" else prev_p.isoformat()
+    next_period = f"{next_p:%Y-%m}" if mode == "month" else next_p.isoformat()
+    title = f"{start:%B %Y}" if mode == "month" else f"Week {start:%d %b} – {end:%d %b %Y}"
+    branch = Branch.objects.filter(pk=filters["branch"]).first() if filters.get("branch") else None
     return render(request, "attendance/roster.html", {
-        "start": start, "days": days, "rows": rows, "strength": strength, "shifts": shifts,
-        "ranks": Rank.objects.all(), "shift_f": shift_f, "rank_f": rank_f, "prev_m": prev_m, "next_m": next_m,
-        "unplanned": unplanned, "page_title": f"Duty Roster: {start:%B %Y}",
+        "mode": mode, "start": start, "end": end, "period": period, "days": days, "rows": rows,
+        "strength": strength, "shifts": shifts, "ranks": Rank.objects.all(),
+        "branches": Branch.objects.filter(is_active=True) | Branch.objects.filter(pk=filters.get("branch") or 0),
+        "shift_f": filters.get("shift", ""), "rank_f": filters.get("rank", ""), "branch_f": filters.get("branch", ""),
+        "branch": branch, "filters": filters, "period_title": title,
+        "prev_q": _roster_query(mode, prev_period, filters), "next_q": _roster_query(mode, next_period, filters),
+        "month_q": _roster_query("month", f"{start:%Y-%m}", filters),
+        "week_q": _roster_query("week", (start if mode == "month" and start.month != timezone.localdate().month
+                                         else timezone.localdate()).isoformat(), filters),
+        "unplanned": unplanned, "page_title": f"Duty Roster: {title}",
     })
 
 
@@ -149,12 +194,22 @@ def roster_month(request):
 @feature_required("roster")
 @require_POST
 def roster_generate(request):
-    start, end = services.month_bounds(_month(request))
-    created, updated = services.generate_roster(start, end, overwrite=request.POST.get("overwrite") == "1")
-    messages.success(request, f"{start:%B %Y} ka roster ban gaya: {created} naye din, {updated} tabdeeliyan. "
-                              "Haath se badle gaye din mehfooz hain." if request.POST.get("overwrite") != "1" else
-                     f"{start:%B %Y} ka roster dobara bana: {created} naye, {updated} badle.")
-    return redirect(f"{reverse('roster_month')}?month={start:%Y-%m}")
+    mode, start, end, _prev, _next, period = _roster_period(request)
+    filters = _roster_filters(request.POST)
+    overwrite = request.POST.get("overwrite") == "1"
+    created, updated = services.generate_roster(start, end, overwrite=overwrite,
+                                                employees=_roster_employees(start, end, filters))
+    label = f"{start:%B %Y}" if mode == "month" else f"{start:%d %b} – {end:%d %b %Y} (hafta)"
+    if filters.get("branch"):
+        branch = Branch.objects.filter(pk=filters["branch"]).first()
+        if branch:
+            label += f", {branch.name}"
+    if overwrite:
+        messages.success(request, f"{label} ka roster dobara bana: {created} naye, {updated} badle.")
+    else:
+        messages.success(request, f"{label} ka roster ban gaya: {created} naye din, {updated} tabdeeliyan. "
+                                  "Haath se badle gaye din mehfooz hain.")
+    return redirect(f"{reverse('roster_month')}?{_roster_query(mode, period, filters)}")
 
 
 @action_required("edit")
